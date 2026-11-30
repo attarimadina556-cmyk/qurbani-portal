@@ -3342,45 +3342,44 @@
 
       try {
         const ts = Date.now();
-        const [r26, r27, rExp, rAg, rSet, rStock26, rStock27] = await Promise.all([
-          fetch(`/api/orders?year=2026&_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
-          fetch(`/api/orders?year=2027&_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
-          fetch(`/api/expenses?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
-          fetch(`/api/agents?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
-          fetch(`/api/settings?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
-          fetch(`/api/stock?year=2026&_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
-          fetch(`/api/stock?year=2027&_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null)
-        ]);
+        const isStaticHost = window.location.hostname.includes('github.io') || window.location.protocol === 'file:';
+
+        let [r26, r27, rExp, rAg, rSet, rStock26, rStock27] = isStaticHost
+          ? [null, null, null, null, null, null, null]
+          : await Promise.all([
+              fetch(`/api/orders?year=2026&_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
+              fetch(`/api/orders?year=2027&_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
+              fetch(`/api/expenses?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
+              fetch(`/api/agents?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
+              fetch(`/api/settings?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
+              fetch(`/api/stock?year=2026&_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
+              fetch(`/api/stock?year=2027&_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null)
+            ]);
+
+        // Automatic static fallback (GitHub Pages / Static Hosting)
+        if (!r26 || !r27 || !rExp || !rAg || !rSet || !rStock26 || !rStock27) {
+          const [s26, s27, sExp, sAg, sSet, sStockAll] = await Promise.all([
+            !r26 ? fetch(`data/orders_2026.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null),
+            !r27 ? fetch(`data/orders_2027.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null),
+            !rExp ? fetch(`data/expenses.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null),
+            !rAg ? fetch(`data/agents.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null),
+            !rSet ? fetch(`data/settings.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null),
+            (!rStock26 || !rStock27) ? fetch(`data/stock.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null)
+          ]);
+          if (!r26 && s26) r26 = s26;
+          if (!r27 && s27) r27 = s27;
+          if (!rExp && sExp) rExp = sExp;
+          if (!rAg && sAg) rAg = sAg;
+          if (!rSet && sSet) rSet = sSet;
+          if (!rStock26 && sStockAll && sStockAll['2026']) rStock26 = sStockAll['2026'];
+          if (!rStock27 && sStockAll && sStockAll['2027']) rStock27 = sStockAll['2027'];
+        }
 
         if (rStock26 && typeof rStock26 === 'object' && rStock26.totalAnimals !== undefined) {
           portalStockData['2026'] = rStock26;
         }
         if (rStock27 && typeof rStock27 === 'object' && rStock27.totalAnimals !== undefined) {
           portalStockData['2027'] = rStock27;
-        }
-
-        
-        // Automatic static fallback (e.g. GitHub Pages CDN)
-        if (!r26) {
-          r26 = await fetch(`data/orders_2026.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null);
-        }
-        if (!r27) {
-          r27 = await fetch(`data/orders_2027.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null);
-        }
-        if (!rExp) {
-          rExp = await fetch(`data/expenses.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null);
-        }
-        if (!rAg) {
-          rAg = await fetch(`data/agents.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null);
-        }
-        if (!rSet) {
-          rSet = await fetch(`data/settings.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null);
-        }
-        if (!rStock26) {
-          rStock26 = await fetch(`data/stock_2026.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null);
-        }
-        if (!rStock27) {
-          rStock27 = await fetch(`data/stock_2027.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null);
         }
 
         if (Array.isArray(r26) && r26.length > 0) {
