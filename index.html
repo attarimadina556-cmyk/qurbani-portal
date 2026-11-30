@@ -2600,7 +2600,7 @@
       
 
       <!-- Offscreen container for high-speed background receipt canvas capture -->
-      <div id="receiptPreRenderArea" style="position: fixed; left: -9999px; top: 0; width: 680px; z-index: -100; pointer-events: none; opacity: 0;"></div>
+      <div id="receiptPreRenderArea" style="position: fixed; left: -9999px; top: 0; width: 680px; z-index: -100; pointer-events: none; opacity: 1;"></div>
 
       <!-- Dual Dispatch Cards: Donor & Agent -->
       <div class="space-y-3.5 mb-5 overflow-y-auto">
@@ -2784,7 +2784,7 @@
       </div>
 
       <!-- Offscreen container for high-speed background certificate canvas capture -->
-      <div id="zibahPreRenderArea" style="position: fixed; left: -9999px; top: 0; width: 680px; z-index: -100; pointer-events: none; opacity: 0;"></div>
+      <div id="zibahPreRenderArea" style="position: fixed; left: -9999px; top: 0; width: 680px; z-index: -100; pointer-events: none; opacity: 1;"></div>
 
       <!-- Action Buttons Bar -->
       <div class="space-y-2.5 pt-2 border-t border-cardBorder shrink-0">
@@ -7487,10 +7487,10 @@ ${appSettings.committeeAddress || 'Markaz: Badi Masjid Road, Mominpura, Nagpur �
 
       showToast(isAq ? '⚡ عقیقہ آرڈر کنفرم! رسید تصویر (PNG) اور واٹس ایپ تیار ہو رہا ہے...' : '⚡ آرڈر کنفرم! آفیشل رسید تصویر (PNG) اور واٹس ایپ تیار ہو رہا ہے...');
 
-      // Build caption with ORDER CONFIRMED header
       const captionText = buildWhatsAppReceiptCaption(ord);
       let receiptBlob = null;
       let receiptFile = null;
+      let receiptDataUrl = '';
 
       // 1. Render High-Resolution Official Receipt PNG with "ORDER CONFIRMED" Badge
       try {
@@ -7498,9 +7498,9 @@ ${appSettings.committeeAddress || 'Markaz: Badi Masjid Road, Mominpura, Nagpur �
         if (!tempContainer) {
           tempContainer = document.createElement('div');
           tempContainer.id = 'receiptPreRenderArea';
-          tempContainer.style.cssText = 'position: fixed; left: -9999px; top: 0; width: 680px; z-index: -100; pointer-events: none; opacity: 0;';
           document.body.appendChild(tempContainer);
         }
+        tempContainer.style.cssText = 'position: fixed; left: -9999px; top: 0; width: 680px; z-index: -100; pointer-events: none; opacity: 1;';
 
         tempContainer.innerHTML = buildReceiptHtml(ord);
         const receiptEl = tempContainer.querySelector('#printableReceiptArea');
@@ -7515,6 +7515,7 @@ ${appSettings.committeeAddress || 'Markaz: Badi Masjid Road, Mominpura, Nagpur �
           });
 
           if (canvas) {
+            receiptDataUrl = canvas.toDataURL('image/png');
             receiptBlob = await new Promise(res => canvas.toBlob(res, 'image/png', 1.0));
             if (receiptBlob) {
               const filePrefix = isAq ? 'AlFajr_Aqeeqah_Confirmed_' : 'AlFajr_Qurbani_Confirmed_';
@@ -7522,11 +7523,12 @@ ${appSettings.committeeAddress || 'Markaz: Badi Masjid Road, Mominpura, Nagpur �
               receiptFile = new File([receiptBlob], fileName, { type: 'image/png' });
 
               activeDispatchOrder = ord;
+              activeDispatchDataUrl = receiptDataUrl;
               activeDispatchBlob = receiptBlob;
               activeDispatchFile = receiptFile;
               activeDispatchCaption = captionText;
 
-              // Auto-download PNG image into user device photos/downloads
+              // Auto-download PNG image into user device
               const link = document.createElement('a');
               link.download = fileName;
               link.href = URL.createObjectURL(receiptBlob);
@@ -7534,7 +7536,7 @@ ${appSettings.committeeAddress || 'Markaz: Badi Masjid Road, Mominpura, Nagpur �
               link.click();
               document.body.removeChild(link);
 
-              // Auto-copy PNG image to clipboard for instant pasting
+              // Auto-copy PNG image to clipboard for instant Ctrl+V pasting
               if (navigator.clipboard && window.ClipboardItem) {
                 try {
                   await navigator.clipboard.write([new ClipboardItem({ 'image/png': receiptBlob })]);
@@ -7568,15 +7570,11 @@ ${appSettings.committeeAddress || 'Markaz: Badi Masjid Road, Mominpura, Nagpur �
         }
       }
 
-      // 3. Fallback on Desktop or if native share unavailable:
+      // 3. Desktop / Fallback: Show Dispatch Preview Modal (with crisp PNG already loaded) + open WhatsApp with text
       if (!sharedTogether) {
-        setTimeout(() => {
-          openWhatsAppDirect(validPhone, captionText);
-          showToast('📸 رسید تصویر (PNG) محفوظ اور کاپی ہو گئی! واٹس ایپ میں Ctrl+V دبائیں!');
-        }, 350);
-
-        // Also open dispatch modal so user can see preview and easily send to Admin (+7879911477)
         openWhatsAppDispatchModal(ord);
+        openWhatsAppDirect(validPhone, captionText);
+        showToast('📸 ORDER CONFIRMED رسید (PNG) محفوظ اور کاپی ہو گئی! واٹس ایپ میں Ctrl+V دبائیں!');
       }
     }
 
@@ -8754,7 +8752,7 @@ function openNewOrderModal() {
         if (!tempContainer) {
           tempContainer = document.createElement('div');
           tempContainer.id = 'receiptPreRenderArea';
-          tempContainer.style.cssText = 'position: fixed; left: -9999px; top: 0; width: 680px; z-index: -100; pointer-events: none; opacity: 0;';
+          tempContainer.style.cssText = 'position: fixed; left: -9999px; top: 0; width: 680px; z-index: -100; pointer-events: none; opacity: 1;';
           document.body.appendChild(tempContainer);
         }
 
