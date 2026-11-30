@@ -4630,27 +4630,30 @@
       const rawNames = (Array.isArray(ord.qurbaniNames) && ord.qurbaniNames.length > 0) ? ord.qurbaniNames : [ord.donorName || '---'];
       const names = rawNames.map(n => escapeHtml(String(n)));
 
+      let niyyatBoxStyle = 'position:absolute; left:4.2%; top:50.4%; width:91.5%; height:4.6%; background:#FFFFFF; display:flex; align-items:center;';
       let niyyatInner = '';
+
       if (names.length === 1) {
         niyyatInner = `
           <div style="display:flex; align-items:center; justify-content:space-between; width:100%; height:100%; padding:0 12px;">
-            <div style="display:flex; align-items:center; gap:10px; overflow:hidden;">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
               <span style="display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; background:#144618; color:#fff; font-weight:900; font-size:13px; flex-shrink:0;">1</span>
-              <span style="font-weight:900; font-size:15px; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${names[0]}</span>
+              <span style="font-weight:900; font-size:15px; line-height:1.25; color:#111827;">${names[0]}</span>
             </div>
             <span style="background:#E6F4E7; border:1px solid #96C99A; color:#144618; font-weight:800; font-size:11.5px; padding:2px 14px; border-radius:9999px; flex-shrink:0;">${isAq ? 'Aqeeqah #1' : 'Hissa #1'}</span>
           </div>`;
       } else {
-        const fontSize = names.length <= 2 ? '11.5px' : (names.length <= 4 ? '10px' : '9px');
-        const cols = names.length <= 2 ? 1 : 2;
+        niyyatBoxStyle = 'position:absolute; left:3.8%; top:50.1%; width:92.4%; height:8.1%; background:#FFFFFF; border:1.5px solid #1B5E20; border-radius:10px; display:flex; align-items:center; box-shadow:0 2px 4px rgba(0,0,0,0.04); z-index:5;';
+        const cols = names.length <= 2 ? 1 : (names.length <= 8 ? 2 : 3);
+        const fontSize = names.length <= 2 ? '12.5px' : (names.length <= 6 ? '11px' : '10px');
         const rowsHtml = names.map((n, idx) => `
-          <div style="display:flex; align-items:center; gap:5px; overflow:hidden; white-space:nowrap;">
-            <span style="display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; border-radius:50%; background:#144618; color:#fff; font-weight:800; font-size:8.5px; flex-shrink:0;">${idx + 1}</span>
-            <span style="font-weight:800; font-size:${fontSize}; color:#111827; text-overflow:ellipsis; overflow:hidden;">${n}</span>
+          <div style="display:flex; align-items:center; gap:6px; min-width:0; line-height:1.25;">
+            <span style="display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%; background:#144618; color:#fff; font-weight:800; font-size:9px; flex-shrink:0;">${idx + 1}</span>
+            <span style="font-weight:800; font-size:${fontSize}; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.25;">${n}</span>
           </div>
         `).join('');
         niyyatInner = `
-          <div style="display:grid; grid-template-columns:repeat(${cols}, minmax(0,1fr)); gap:2px 10px; width:100%; height:100%; padding:2px 12px; align-content:center;">
+          <div style="display:grid; grid-template-columns:repeat(${cols}, minmax(0,1fr)); gap:3px 12px; width:100%; padding:4px 12px; align-content:center;">
             ${rowsHtml}
           </div>`;
       }
@@ -4662,8 +4665,8 @@
           <span style="color:#E7C766; font-family:'Amiri',serif; font-weight:700; font-size:15px;">آفیشل عقیقہ رسید</span>
           <span style="color:#E7C766; font-size:12px;">★</span>
         </div>
-        <div style="position:absolute; left:3.8%; top:27.0%; width:36%; height:3.2%; background:#FCFBF2; display:flex; align-items:center;">
-          <span style="font-weight:800; font-size:12.5px; color:#111827;">Waled / Bacha <span style="font-family:'Amiri',serif;">(نام والد و بچہ)</span>:</span>
+        <div style="position:absolute; left:3.8%; top:26.8%; width:36%; height:3.4%; background:#FCFBF2; display:flex; align-items:center;">
+          <span style="font-weight:800; font-size:12.5px; color:#111827; line-height:1.25;">Waled / Bacha <span style="font-family:'Amiri',serif;">(نام والد و بچہ)</span>:</span>
         </div>
         <div style="position:absolute; left:7.5%; top:91.8%; width:85%; height:6.0%; background:linear-gradient(180deg, #144A18 0%, #0D3810 100%); display:flex; align-items:center; justify-content:center; text-align:center; padding:0 10px;">
           <span style="color:#FFFFFF; font-size:10.5px; font-weight:700; font-style:italic; line-height:1.35;">* Note: Aqeeqah Receipt zarur hasil karen. Allah Ta'ala is Aqeeqah ko qubool farmaye aur bachche ko sehat, lambi umr aur nek amal ata farmaye. Ameen!</span>
@@ -4674,63 +4677,66 @@
         ? `${donorName} (Bacha: ${escapeHtml(String(ord.aqeeqahChildName).toUpperCase())})`
         : donorName;
 
+      const donorFontSize = donorDisplay.length > 26 ? '11px' : (donorDisplay.length > 18 ? '12.5px' : '13.5px');
+      const addrFontSize = address.length > 24 ? '11px' : '13px';
+
       return `
       <div id="printableReceiptArea" style="position:relative; width:680px; height:837px; margin:0 auto; overflow:hidden; font-family:'Plus Jakarta Sans', sans-serif; background:#FCFBF2; user-select:none;">
         <img src="${REAL_ASSETS.exactTemplate}" style="position:absolute; inset:0; width:100%; height:100%; display:block; object-fit:fill;" alt="Official Receipt Template">
 
         <!-- SL NO Pill Value -->
         <div style="position:absolute; left:11.5%; top:6.3%; width:11.5%; height:2.9%; background:#FFFFFF; display:flex; align-items:center; justify-content:center;">
-          <span style="color:#C62828; font-weight:900; font-size:18px; line-height:1;">#${rcptNum}</span>
+          <span style="color:#C62828; font-weight:900; font-size:18px; line-height:1.1;">#${rcptNum}</span>
         </div>
 
         <!-- DATE Pill Value -->
         <div style="position:absolute; left:76.5%; top:6.4%; width:13.0%; height:2.8%; background:#FFFFFF; display:flex; align-items:center; justify-content:center;">
-          <span style="color:#143622; font-weight:800; font-size:13px; line-height:1;">${dateStr}</span>
+          <span style="color:#143622; font-weight:800; font-size:13px; line-height:1.1;">${dateStr}</span>
         </div>
 
         ${aqBannerOverride}
 
         <!-- Customer Details Values -->
-        <div style="position:absolute; left:49.5%; top:27.0%; width:36%; height:3.1%; background:#FCFBF2; display:flex; align-items:center;">
-          <span style="color:#111827; font-weight:900; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${donorDisplay}</span>
+        <div style="position:absolute; left:49.5%; top:26.8%; width:46%; height:3.4%; background:#FCFBF2; display:flex; align-items:center;">
+          <span style="color:#111827; font-weight:900; font-size:${donorFontSize}; line-height:1.25; white-space:nowrap;">${donorDisplay}</span>
         </div>
-        <div style="position:absolute; left:49.5%; top:30.8%; width:26%; height:3.0%; background:#FCFBF2; display:flex; align-items:center;">
-          <span style="color:#111827; font-weight:800; font-size:13.5px; white-space:nowrap;">${phone}</span>
+        <div style="position:absolute; left:49.5%; top:30.6%; width:26%; height:3.3%; background:#FCFBF2; display:flex; align-items:center;">
+          <span style="color:#111827; font-weight:800; font-size:13.5px; line-height:1.25; white-space:nowrap;">${phone}</span>
         </div>
-        <div style="position:absolute; left:49.5%; top:34.5%; width:32%; height:3.0%; background:#FCFBF2; display:flex; align-items:center;">
-          <span style="color:#111827; font-weight:800; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${address}</span>
+        <div style="position:absolute; left:49.5%; top:34.3%; width:32%; height:3.3%; background:#FCFBF2; display:flex; align-items:center;">
+          <span style="color:#111827; font-weight:800; font-size:${addrFontSize}; line-height:1.25; white-space:nowrap;">${address}</span>
         </div>
-        <div style="position:absolute; left:49.5%; top:38.2%; width:26%; height:3.0%; background:#FCFBF2; display:flex; align-items:center;">
-          <span style="color:#111827; font-weight:800; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${marfat}</span>
+        <div style="position:absolute; left:49.5%; top:38.0%; width:26%; height:3.3%; background:#FCFBF2; display:flex; align-items:center;">
+          <span style="color:#111827; font-weight:800; font-size:13px; line-height:1.25; white-space:nowrap;">${marfat}</span>
         </div>
 
         <!-- Kul Hisse Green Pill Value -->
         <div style="position:absolute; left:51.6%; top:42.2%; width:11.4%; height:2.5%; background:#144A18; border-radius:9999px; display:flex; align-items:center; justify-content:center;">
-          <span style="color:#FFFFFF; font-weight:800; font-size:12px;">${hissaCount} Hissa</span>
+          <span style="color:#FFFFFF; font-weight:800; font-size:12px; line-height:1.1;">${hissaCount} Hissa</span>
         </div>
 
         <!-- Niyyat Bar Right Pill Value -->
         <div style="position:absolute; left:81.6%; top:46.9%; width:12.0%; height:2.9%; background:#1B5E20; border-radius:9999px; display:flex; align-items:center; justify-content:center;">
-          <span style="color:#FFFFFF; font-weight:800; font-size:11px;">Kul ${hissaCount} Hisse</span>
+          <span style="color:#FFFFFF; font-weight:800; font-size:11px; line-height:1.1;">Kul ${hissaCount} Hisse</span>
         </div>
 
         <!-- Niyyat White Box Content -->
-        <div style="position:absolute; left:4.2%; top:50.6%; width:91.5%; height:4.4%; background:#FFFFFF; display:flex; align-items:center;">
+        <div style="${niyyatBoxStyle}">
           ${niyyatInner}
         </div>
 
         <!-- Financial Amounts (Right-Aligned) -->
-        <div style="position:absolute; left:74%; top:58.0%; width:22.4%; height:3.2%; background:#FCFBF2; display:flex; align-items:center; justify-content:flex-end;">
-          <span style="color:#111827; font-weight:900; font-size:15px;">₹ ${totVal.toLocaleString('en-IN')}</span>
+        <div style="position:absolute; left:74%; top:58.3%; width:22.4%; height:3.2%; background:#FCFBF2; display:flex; align-items:center; justify-content:flex-end;">
+          <span style="color:#111827; font-weight:900; font-size:15px; line-height:1.2;">₹ ${totVal.toLocaleString('en-IN')}</span>
         </div>
-        <div style="position:absolute; left:74%; top:61.7%; width:22.4%; height:3.2%; background:#FCFBF2; display:flex; align-items:center; justify-content:flex-end;">
-          <span style="color:#111827; font-weight:900; font-size:15px;">₹ ${paidVal.toLocaleString('en-IN')}</span>
+        <div style="position:absolute; left:74%; top:61.9%; width:22.4%; height:3.2%; background:#FCFBF2; display:flex; align-items:center; justify-content:flex-end;">
+          <span style="color:#111827; font-weight:900; font-size:15px; line-height:1.2;">₹ ${paidVal.toLocaleString('en-IN')}</span>
         </div>
-        <div style="position:absolute; left:74%; top:65.4%; width:22.4%; height:3.2%; background:#FCFBF2; display:flex; align-items:center; justify-content:flex-end;">
-          <span style="color:#C62828; font-weight:900; font-size:15px;">₹ ${balVal.toLocaleString('en-IN')}</span>
+        <div style="position:absolute; left:74%; top:65.6%; width:22.4%; height:3.2%; background:#FCFBF2; display:flex; align-items:center; justify-content:flex-end;">
+          <span style="color:#C62828; font-weight:900; font-size:15px; line-height:1.2;">₹ ${balVal.toLocaleString('en-IN')}</span>
         </div>
-        <div style="position:absolute; left:72%; top:69.1%; width:24.4%; height:3.2%; background:#FCFBF2; display:flex; align-items:center; justify-content:flex-end;">
-          <span style="color:#111827; font-weight:800; font-size:13.5px;">${payMode}</span>
+        <div style="position:absolute; left:72%; top:69.3%; width:24.4%; height:3.2%; background:#FCFBF2; display:flex; align-items:center; justify-content:flex-end;">
+          <span style="color:#111827; font-weight:800; font-size:13.5px; line-height:1.2;">${payMode}</span>
         </div>
       </div>`;
     }
