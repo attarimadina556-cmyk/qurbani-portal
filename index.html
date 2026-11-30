@@ -4722,6 +4722,21 @@
             </div>
           </div>
 
+          
+          <!-- Official ORDER CONFIRMED Badge Strip -->
+          <div style="background: #E8F5E9; border: 2px solid #2E7D32; border-radius: 12px; padding: 6px 14px; margin-bottom: 9px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 6px rgba(46,125,50,0.15); position: relative; z-index: 2;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #2E7D32; color: #FFFFFF; font-size: 14px; font-weight: 900; box-shadow: 0 2px 4px rgba(0,0,0,0.15);">✓</span>
+              <div>
+                <span style="font-size: 12.5px; font-weight: 900; color: #1B5E20; letter-spacing: 0.5px; text-transform: uppercase;">ORDER CONFIRMED</span>
+                <span style="font-family: 'Amiri', serif; font-size: 14px; font-weight: 700; color: #0A4D2E; margin-right: 6px; margin-left: 6px;">(آپ کا آرڈر کنفرم ہو گیا ہے)</span>
+              </div>
+            </div>
+            <div style="font-size: 11px; font-weight: 800; color: #2E7D32; letter-spacing: 0.3px; background: #FFFFFF; padding: 2px 10px; border-radius: 9999px; border: 1px solid #A5D6A7;">
+              Alhamdulillah! Kamyabi Se Confirm Shuda
+            </div>
+          </div>
+
           <!-- Section 1: Customer Details Table -->
           <div style="background: #FFFFFF; border: 1.5px solid #A7D8B9; border-radius: 12px; padding: 7px 14px; margin-bottom: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); position: relative; z-index: 2;">
             <div style="display: grid; grid-template-columns: 240px 1fr; row-gap: 5px; column-gap: 12px; font-size: 12.5px;">
@@ -4992,6 +5007,21 @@
             <div style="display: flex; align-items: center; gap: 6px; font-family: 'Amiri', serif; font-size: 15px; font-weight: 700; direction: rtl;">
               <span style="color: #D4AF37;">★</span>
               <span>عقیقہ رسید</span>
+            </div>
+          </div>
+
+          
+          <!-- Official AQEEQAH ORDER CONFIRMED Badge Strip -->
+          <div style="background: #E8F5E9; border: 2px solid #2E7D32; border-radius: 12px; padding: 6px 14px; margin-bottom: 9px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 6px rgba(46,125,50,0.15); position: relative; z-index: 2;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #2E7D32; color: #FFFFFF; font-size: 14px; font-weight: 900; box-shadow: 0 2px 4px rgba(0,0,0,0.15);">✓</span>
+              <div>
+                <span style="font-size: 12.5px; font-weight: 900; color: #1B5E20; letter-spacing: 0.5px; text-transform: uppercase;">AQEEQAH ORDER CONFIRMED</span>
+                <span style="font-family: 'Amiri', serif; font-size: 14px; font-weight: 700; color: #0A4D2E; margin-right: 6px; margin-left: 6px;">(عقیقہ آرڈر کنفرم ہو گیا ہے)</span>
+              </div>
+            </div>
+            <div style="font-size: 11px; font-weight: 800; color: #2E7D32; letter-spacing: 0.3px; background: #FFFFFF; padding: 2px 10px; border-radius: 9999px; border: 1px solid #A5D6A7;">
+              Mubarak Ho! Tasdeeq Shuda
             </div>
           </div>
 
@@ -5772,7 +5802,7 @@ _Min Janib:_
       let ord = list.find(o => o.id === orderId || o.receiptNo === orderId);
       if (!ord) ord = orders2026.find(o => String(o.receiptNo) === String(orderId));
       if (!ord) return;
-      openAutoDispatchModal(ord);
+      sendBookingReceiptDirectWhatsApp(ord);
     }
 
     
@@ -7442,7 +7472,113 @@ ${appSettings.committeeAddress || 'Markaz: Badi Masjid Road, Mominpura, Nagpur �
 
     // DIRECT 1-ACTION VIP WHATSAPP DISPATCH (BYPASSES MODAL INTERMEDIATE SHEET)
     async function sendBookingReceiptDirectWhatsApp(orderIdOrObj) {
-      openWhatsAppDispatchModal(orderIdOrObj);
+      let ord = orderIdOrObj;
+      if (typeof orderIdOrObj === 'string') {
+        const list = getActiveYearOrders();
+        ord = list.find(o => o.id === orderIdOrObj || o.receiptNo === orderIdOrObj);
+        if (!ord) ord = orders2026.find(o => String(o.receiptNo) === String(orderIdOrObj));
+      }
+      if (!ord) return;
+
+      currentReceiptOrder = ord;
+      const rcptNum = ord.receiptNo || ord.id || '---';
+      const cleanPhone = (ord.phone || '').replace(/[^0-9]/g, '');
+      const validPhone = cleanPhone.length === 10 ? ('91' + cleanPhone) : cleanPhone;
+      const isAq = (ord.orderType === 'aqeeqah' || (ord.donorName && ord.donorName.includes('عقیقہ')) || (ord.qurbaniNames && ord.qurbaniNames.some(n => String(n).includes('عقیقہ'))));
+
+      showToast(isAq ? '⚡ عقیقہ آرڈر کنفرم! رسید تصویر (PNG) اور واٹس ایپ تیار ہو رہا ہے...' : '⚡ آرڈر کنفرم! آفیشل رسید تصویر (PNG) اور واٹس ایپ تیار ہو رہا ہے...');
+
+      // Build caption with ORDER CONFIRMED header
+      const captionText = buildWhatsAppReceiptCaption(ord);
+      let receiptBlob = null;
+      let receiptFile = null;
+
+      // 1. Render High-Resolution Official Receipt PNG with "ORDER CONFIRMED" Badge
+      try {
+        let tempContainer = document.getElementById('receiptPreRenderArea');
+        if (!tempContainer) {
+          tempContainer = document.createElement('div');
+          tempContainer.id = 'receiptPreRenderArea';
+          tempContainer.style.cssText = 'position: fixed; left: -9999px; top: 0; width: 680px; z-index: -100; pointer-events: none; opacity: 0;';
+          document.body.appendChild(tempContainer);
+        }
+
+        tempContainer.innerHTML = buildReceiptHtml(ord);
+        const receiptEl = tempContainer.querySelector('#printableReceiptArea');
+        if (receiptEl) {
+          if (document.fonts) await document.fonts.ready;
+          const canvas = await html2canvas(receiptEl, {
+            scale: 2.2,
+            useCORS: true,
+            allowTaint: true,
+            backgroundColor: '#FCFBF7',
+            logging: false
+          });
+
+          if (canvas) {
+            receiptBlob = await new Promise(res => canvas.toBlob(res, 'image/png', 1.0));
+            if (receiptBlob) {
+              const filePrefix = isAq ? 'AlFajr_Aqeeqah_Confirmed_' : 'AlFajr_Qurbani_Confirmed_';
+              const fileName = filePrefix + rcptNum + '.png';
+              receiptFile = new File([receiptBlob], fileName, { type: 'image/png' });
+
+              activeDispatchOrder = ord;
+              activeDispatchBlob = receiptBlob;
+              activeDispatchFile = receiptFile;
+              activeDispatchCaption = captionText;
+
+              // Auto-download PNG image into user device photos/downloads
+              const link = document.createElement('a');
+              link.download = fileName;
+              link.href = URL.createObjectURL(receiptBlob);
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+
+              // Auto-copy PNG image to clipboard for instant pasting
+              if (navigator.clipboard && window.ClipboardItem) {
+                try {
+                  await navigator.clipboard.write([new ClipboardItem({ 'image/png': receiptBlob })]);
+                } catch(e) {}
+              }
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Pre-render note:', err);
+      }
+
+      // 2. Mobile Browser: Web Share API sends BOTH Image File + Text caption together in 1 click!
+      let sharedTogether = false;
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobile && navigator.share && navigator.canShare && receiptFile) {
+        try {
+          const shareData = {
+            files: [receiptFile],
+            title: isAq ? ('Al-Fajr Aqeeqah Order Confirmed #' + rcptNum) : ('Al-Fajr Qurbani Order Confirmed #' + rcptNum),
+            text: captionText
+          };
+          if (navigator.canShare(shareData)) {
+            await navigator.share(shareData);
+            sharedTogether = true;
+            showToast('✅ آرڈر کنفرم شدہ رسید تصویر (PNG) اور ٹیکسٹ واٹس ایپ پر بھیج دی گئی!');
+          }
+        } catch (shareErr) {
+          if (shareErr.name === 'AbortError') return;
+          console.log('Native share fallback:', shareErr);
+        }
+      }
+
+      // 3. Fallback on Desktop or if native share unavailable:
+      if (!sharedTogether) {
+        setTimeout(() => {
+          openWhatsAppDirect(validPhone, captionText);
+          showToast('📸 رسید تصویر (PNG) محفوظ اور کاپی ہو گئی! واٹس ایپ میں Ctrl+V دبائیں!');
+        }, 350);
+
+        // Also open dispatch modal so user can see preview and easily send to Admin (+7879911477)
+        openWhatsAppDispatchModal(ord);
+      }
     }
 
     function showWhatsAppQuickActionBanner(ord, phone, caption) {
