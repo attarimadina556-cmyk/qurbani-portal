@@ -362,6 +362,13 @@
               <span>Team (Agents CRM)</span>
             </div>
           </button>
+
+          <button onclick="openStaffPasswordsModal()" id="nav-staff-passwords" class="admin-only-feature sidebar-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition cursor-pointer text-textSub hover:bg-appCanvas hover:text-black">
+            <div class="flex items-center gap-3">
+              <i class="fa-solid fa-key w-4 text-amber-600"></i>
+              <span>Staff IDs & Passwords</span>
+            </div>
+          </button>
         </div>
 
         <!-- GENERAL SECTION -->
@@ -3180,28 +3187,50 @@
       const pass = (document.getElementById('authPasswordInput').value || '').trim();
       const remember = document.getElementById('authRememberMe')?.checked;
 
-      const normUser = user.toLowerCase().replace(/[@\s._-]/g, '');
+      const normUserNoSpace = user.toLowerCase().replace(/[@\s._-]/g, '');
+      const normUserSpaces = user.toLowerCase().replace(/\s+/g, ' ').trim();
       const validAdminUsers = ['burhanattari', 'burhan', 'admin', 'alfajr', 'nagpur', ''];
       const isAdminPassValid = (pass === 'Burhanattari@2526' || pass.toLowerCase() === 'burhanattari@2526' || pass === '1447' || pass === 'admin');
 
-      const isStaffUser = (normUser === 'staff' || normUser === 'counter' || normUser === 'operator' || normUser === 'rasheed' || selectedLoginRole === 'staff');
-      const isStaffPassValid = (pass === 'staff786' || pass === '1234' || pass.toLowerCase() === 'staff' || pass === 'staff786');
-
       let authenticatedRole = null;
-      if (validAdminUsers.includes(normUser) && isAdminPassValid) {
+      let matchedStaffAgent = '';
+
+      // 1. Check Master Admin first (only when username is admin/burhanattari or Admin tab selected without a staff username)
+      const staffAccounts = getStaffAccountsList();
+      const matchedAcc = staffAccounts.find(acc => {
+        const uLower = acc.username.toLowerCase();
+        const uNoSpace = uLower.replace(/\s+/g, '');
+        return normUserSpaces === uLower || normUserNoSpace === uNoSpace;
+      });
+
+      if (matchedAcc) {
+        const expectedPw = matchedAcc.password;
+        const pwMatches = matchedAcc.hasCustomPassword
+          ? (pass === expectedPw)
+          : (pass.toLowerCase() === 'madina786' || pass === expectedPw);
+        if (pwMatches || isAdminPassValid) {
+          authenticatedRole = 'staff';
+          matchedStaffAgent = matchedAcc.agentKey;
+        }
+      } else if (validAdminUsers.includes(normUserNoSpace) && isAdminPassValid) {
         authenticatedRole = 'admin';
-      } else if (isStaffUser && (isStaffPassValid || isAdminPassValid)) {
+      } else if ((normUserNoSpace === 'staff' || normUserNoSpace === 'counter' || normUserNoSpace === 'operator' || normUserNoSpace === 'rasheed') && (pass === 'staff786' || pass === '1234' || pass.toLowerCase() === 'madina786' || isAdminPassValid)) {
         authenticatedRole = 'staff';
-      } else if (isAdminPassValid) {
+        matchedStaffAgent = 'STAFF_COUNTER';
+      } else if (isAdminPassValid && selectedLoginRole !== 'staff') {
         authenticatedRole = 'admin';
-      } else if (isStaffPassValid) {
-        authenticatedRole = 'staff';
       }
 
       if (authenticatedRole) {
         currentUserRole = authenticatedRole;
+        currentStaffAgentName = matchedStaffAgent;
         localStorage.setItem('alfajr_logged_in', 'true');
         localStorage.setItem('alfajr_user_role', authenticatedRole);
+        if (matchedStaffAgent) {
+          localStorage.setItem('alfajr_staff_agent', matchedStaffAgent);
+        } else {
+          localStorage.removeItem('alfajr_staff_agent');
+        }
 
         if (remember) {
           localStorage.setItem('alfajr_saved_user', user);
@@ -3214,7 +3243,17 @@
         }
         document.getElementById('authErrorMessage').classList.add('hidden');
         applyUserRolePermissions();
-        showToast(authenticatedRole === 'staff' ? '📝 Rasheed Counter Mode Activated (Operator Access)' : '👑 Master Admin Access Activated!');
+        if (typeof updateDashboardMetrics === 'function') updateDashboardMetrics();
+        if (typeof renderDonezoRecentProjects === 'function') renderDonezoRecentProjects();
+        if (typeof renderMasterOrdersTable === 'function') renderMasterOrdersTable();
+        if (typeof applyOrderFilters === 'function') applyOrderFilters();
+
+        if (authenticatedRole === 'staff') {
+          const disp = (matchedStaffAgent && matchedStaffAgent !== 'STAFF_COUNTER') ? formatStaffUsername(matchedStaffAgent) : 'Staff Counter';
+          showToast('👤 Welcome ' + disp + '! Sirf aapki apni bookings show ho rahi hain.');
+        } else {
+          showToast('👑 Master Admin Access Activated!');
+        }
         return;
       }
 
@@ -3520,8 +3559,87 @@
       showToast('Saal ' + year + ' par switch ho gaya!');
     }
 
+    let currentStaffAgentName = localStorage.getItem('alfajr_staff_agent') || '';
+
+    function formatStaffUsername(rawName) {
+      const clean = String(rawName || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (!clean) return '';
+      return clean.charAt(0).toUpperCase() + clean.slice(1);
+    }
+
+    function getStoredStaffPasswords() {
+      let map = {};
+      try {
+        const ls = localStorage.getItem('alfajr_staff_passwords');
+        if (ls) map = JSON.parse(ls) || {};
+      } catch(e) {}
+      if (appSettings && appSettings.staffPasswords && typeof appSettings.staffPasswords === 'object') {
+        map = { ...map, ...appSettings.staffPasswords };
+      }
+      return map;
+    }
+
+    function getCustomStaffUsers() {
+      let arr = [];
+      try {
+        const ls = localStorage.getItem('alfajr_custom_staff');
+        if (ls) arr = JSON.parse(ls) || [];
+      } catch(e) {}
+      if (appSettings && Array.isArray(appSettings.customStaffUsers)) {
+        arr = [...new Set([...arr, ...appSettings.customStaffUsers])];
+      }
+      return arr;
+    }
+
+    function getStaffAccountsList() {
+      const normSet = new Set();
+      const addNorm = (val) => {
+        const n = String(val || '').toUpperCase().replace(/\s+/g, ' ').trim();
+        if (!n || n === '0' || n === 'X' || n === 'DIRECT' || n === 'NONE' || n === 'NULL') return;
+        normSet.add(n);
+      };
+      (agentsList || []).forEach(a => addNorm(a.name));
+      (orders2026 || []).forEach(o => { addNorm(o.agentName); addNorm(o.marfat); });
+      (orders2027 || []).forEach(o => { addNorm(o.agentName); addNorm(o.marfat); });
+      getCustomStaffUsers().forEach(u => addNorm(u));
+
+      const pwMap = getStoredStaffPasswords();
+      const allOrds = [...(orders2026 || []), ...(orders2027 || [])];
+
+      return [...normSet].sort().map(agentKey => {
+        const count = allOrds.filter(o => {
+          const ag = String(o.agentName || '').toUpperCase().replace(/\s+/g, ' ').trim();
+          const mf = String(o.marfat || '').toUpperCase().replace(/\s+/g, ' ').trim();
+          const cb = String(o.createdByStaff || '').toUpperCase().replace(/\s+/g, ' ').trim();
+          return ag === agentKey || mf === agentKey || cb === agentKey;
+        }).length;
+
+        const customPw = pwMap[agentKey];
+        return {
+          agentKey,
+          username: formatStaffUsername(agentKey),
+          password: customPw ? String(customPw) : 'madina786',
+          hasCustomPassword: Boolean(customPw),
+          ordersCount: count
+        };
+      });
+    }
+
     function getActiveYearOrders() {
-      return (selectedYear === '2026') ? orders2026 : orders2027;
+      const all = (selectedYear === '2026') ? orders2026 : orders2027;
+      if (currentUserRole === 'staff') {
+        const staffKey = (currentStaffAgentName || localStorage.getItem('alfajr_staff_agent') || '').toUpperCase().replace(/\s+/g, ' ').trim();
+        if (!staffKey || staffKey === 'STAFF_COUNTER') {
+          return all.filter(o => String(o.createdByStaff || '').toUpperCase().trim() === 'STAFF_COUNTER');
+        }
+        return all.filter(o => {
+          const ag = String(o.agentName || '').toUpperCase().replace(/\s+/g, ' ').trim();
+          const mf = String(o.marfat || '').toUpperCase().replace(/\s+/g, ' ').trim();
+          const cb = String(o.createdByStaff || '').toUpperCase().replace(/\s+/g, ' ').trim();
+          return ag === staffKey || mf === staffKey || cb === staffKey;
+        });
+      }
+      return all;
     }
 
     // -------------------------------------------------------------------------
@@ -8202,8 +8320,8 @@ function openNewOrderModal() {
           btnAdmin.className = 'flex-1 py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 cursor-pointer';
         }
         if (hintStaff) hintStaff.classList.remove('hidden');
-        if (userInp) userInp.placeholder = 'Staff Username (e.g. staff)';
-        if (passInp) passInp.placeholder = 'Staff Password (e.g. staff786)';
+        if (userInp) userInp.placeholder = 'Agent / Staff Name (e.g. Akram attari)';
+        if (passInp) passInp.placeholder = 'Password (default: madina786)';
       } else {
         if (btnAdmin) {
           btnAdmin.className = 'flex-1 py-2 px-3 rounded-xl font-black text-xs transition flex items-center justify-center gap-1.5 bg-forestGreen text-white shadow-sm cursor-pointer';
@@ -8230,18 +8348,25 @@ function openNewOrderModal() {
       }
 
       // Hide or show restricted navigation tabs for staff
-      const restrictedTabIds = ['nav-annualReport', 'nav-commissions', 'nav-takabul', 'nav-settings', 'nav-backups'];
+      const restrictedTabIds = ['nav-annualReport', 'nav-stock', 'nav-commissions', 'nav-takabul', 'nav-agents', 'nav-staff-passwords', 'nav-settings', 'nav-backups', 'mob-nav-commissions'];
       restrictedTabIds.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = isStaff ? 'none' : '';
       });
 
-      // Update operator label in header
+      // Update operator name & label in header
+      const staffAgent = currentStaffAgentName || localStorage.getItem('alfajr_staff_agent') || '';
+      const userNameEl = document.getElementById('topAdminUserName');
       const userBadge = document.getElementById('topAdminUserBadge');
+      if (userNameEl) {
+        userNameEl.innerText = isStaff
+          ? ((staffAgent && staffAgent !== 'STAFF_COUNTER') ? formatStaffUsername(staffAgent) : 'Staff Counter')
+          : 'Burhan Attari';
+      }
       if (userBadge) {
-        userBadge.innerHTML = isStaff 
-          ? '<i class="fa-solid fa-receipt text-emerald-400 mr-1.5"></i><span>Operator: Staff Counter</span>'
-          : '<i class="fa-solid fa-crown text-amber-400 mr-1.5"></i><span>Executive Admin</span>';
+        userBadge.innerHTML = isStaff
+          ? '<i class="fa-solid fa-user-check text-emerald-600 mr-1"></i><span>Staff / Agent Access</span>'
+          : '<i class="fa-solid fa-crown text-amber-500 mr-1"></i><span>Executive Admin</span>';
       }
     }
 
@@ -8472,7 +8597,107 @@ function openNewOrderModal() {
       }
     }
 
-</script>
+
+    function openStaffPasswordsModal() {
+      if (currentUserRole === 'staff') return;
+      renderStaffPasswordsTable();
+      openModalWithHistory('staffPasswordsModal');
+    }
+
+    function renderStaffPasswordsTable() {
+      const tbody = document.getElementById('staffPasswordsTableBody');
+      if (!tbody) return;
+      const q = (document.getElementById('staffPasswordSearch')?.value || '').toLowerCase().trim();
+      const list = getStaffAccountsList().filter(a => !q || a.username.toLowerCase().includes(q));
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-slate-400 font-bold">Koi agent nahi mila.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map((acc, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3">
+            <div class="font-black text-textMain">${escapeHtml(acc.username)}</div>
+            <div class="text-[10px] text-slate-400">Sirf ${escapeHtml(acc.username)} ka data dikhega</div>
+          </td>
+          <td class="py-2.5 px-3 text-center">
+            <span class="bg-emerald-100 text-forestGreen font-black px-2 py-0.5 rounded-full text-[11px]">${acc.ordersCount}</span>
+          </td>
+          <td class="py-2.5 px-3">
+            <input type="text" id="staffPwInput_${idx}" value="${escapeHtml(acc.password)}" class="w-32 sm:w-36 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono text-xs font-bold focus:outline-none focus:border-forestGreen">
+          </td>
+          <td class="py-2.5 px-3 text-right">
+            <div class="flex items-center justify-end gap-1.5">
+              <button type="button" onclick="saveStaffPasswordChange('${escapeJs(acc.agentKey)}', 'staffPwInput_${idx}')" class="bg-forestGreen hover:bg-forestGreenHover text-white font-bold px-2.5 py-1.5 rounded-lg text-[11px] cursor-pointer">
+                Save
+              </button>
+              <button type="button" onclick="copyStaffCredentials('${escapeJs(acc.username)}', 'staffPwInput_${idx}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2.5 py-1.5 rounded-lg text-[11px] cursor-pointer" title="ID & Password Copy Karein">
+                <i class="fa-regular fa-copy"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function saveStaffPasswordChange(agentKey, inputId) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const newPw = inp.value.trim();
+      if (!newPw) {
+        alert('Password khali nahi ho sakta.');
+        return;
+      }
+      const pwMap = getStoredStaffPasswords();
+      pwMap[agentKey] = newPw;
+      appSettings.staffPasswords = pwMap;
+      try { localStorage.setItem('alfajr_staff_passwords', JSON.stringify(pwMap)); } catch(e) {}
+      if (typeof saveSettingsToBackend === 'function') {
+        try { await saveSettingsToBackend(); } catch(e) {}
+      }
+      showToast('✅ ' + formatStaffUsername(agentKey) + ' ka naya password save ho gaya!');
+    }
+
+    async function handleAddCustomStaffUser(e) {
+      e.preventDefault();
+      const nameInp = document.getElementById('newStaffNameInput');
+      const passInp = document.getElementById('newStaffPassInput');
+      const rawName = (nameInp?.value || '').trim();
+      const pw = (passInp?.value || 'madina786').trim();
+      if (!rawName) return;
+
+      const agentKey = rawName.toUpperCase().replace(/\s+/g, ' ').trim();
+      const customUsers = getCustomStaffUsers();
+      if (!customUsers.includes(agentKey)) {
+        customUsers.push(agentKey);
+      }
+      appSettings.customStaffUsers = customUsers;
+      try { localStorage.setItem('alfajr_custom_staff', JSON.stringify(customUsers)); } catch(e) {}
+
+      const pwMap = getStoredStaffPasswords();
+      pwMap[agentKey] = pw;
+      appSettings.staffPasswords = pwMap;
+      try { localStorage.setItem('alfajr_staff_passwords', JSON.stringify(pwMap)); } catch(e) {}
+
+      if (typeof saveSettingsToBackend === 'function') {
+        try { await saveSettingsToBackend(); } catch(e) {}
+      }
+      if (nameInp) nameInp.value = '';
+      if (passInp) passInp.value = 'madina786';
+      renderStaffPasswordsTable();
+      showToast('✅ Nayi Staff ID "' + formatStaffUsername(agentKey) + '" (Password: ' + pw + ') ban gayi!');
+    }
+
+    function copyStaffCredentials(username, inputId) {
+      const pw = document.getElementById(inputId)?.value || 'madina786';
+      const txt = 'Al-Fajr Qurbani Portal Login\nLink: https://attarimadina556-cmyk.github.io/qurbani-portal/\nStaff ID: ' + username + '\nPassword: ' + pw;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('📋 ' + username + ' ki ID aur Password copy ho gayi!'));
+      }
+    }
+
+  </script>
 
   <!-- ========================================================================= -->
   <!-- DEDICATED AL-FAJR VIP WHATSAPP DISPATCH MODAL (1-CLICK IMAGE + TEXT) -->
@@ -8550,6 +8775,65 @@ function openNewOrderModal() {
             <span>Image Copy</span>
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- ========================================================================= -->
+  <!-- ADMIN STAFF IDs & PASSWORDS MANAGER MODAL                                 -->
+  <!-- ========================================================================= -->
+  <div id="staffPasswordsModal" class="app-modal hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[75] flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-[28px] max-w-3xl w-full p-5 sm:p-6 shadow-2xl border-2 border-cardBorder relative text-textMain max-h-[90vh] flex flex-col">
+      <button onclick="closeModal('staffPasswordsModal')" class="absolute right-4 top-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm cursor-pointer">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="flex items-center gap-3 mb-4 shrink-0">
+        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl shadow-sm">
+          <i class="fa-solid fa-key"></i>
+        </div>
+        <div>
+          <h3 class="text-lg font-black text-textMain">Staff / Agent Login IDs & Passwords</h3>
+          <p class="text-xs text-textSub">Har agent ko sirf uski apni bookings dikhengi • Default Password: <b class="text-forestGreen">madina786</b></p>
+        </div>
+      </div>
+
+      <!-- Add New Staff ID -->
+      <form onsubmit="handleAddCustomStaffUser(event)" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 mb-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 shrink-0">
+        <div>
+          <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">Naya Staff / Agent Name</label>
+          <input type="text" id="newStaffNameInput" required placeholder="e.g. Zaid" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:border-forestGreen">
+        </div>
+        <div>
+          <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">Password</label>
+          <input type="text" id="newStaffPassInput" value="madina786" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold focus:outline-none focus:border-forestGreen">
+        </div>
+        <div class="flex items-end">
+          <button type="submit" class="w-full bg-forestGreen hover:bg-forestGreenHover text-white font-black text-xs py-2.5 px-4 rounded-xl cursor-pointer transition">
+            + Nayi Staff ID Banayein
+          </button>
+        </div>
+      </form>
+
+      <!-- Search -->
+      <div class="mb-3 shrink-0">
+        <input type="text" id="staffPasswordSearch" oninput="renderStaffPasswordsTable()" placeholder="Agent ka naam search karein..." class="w-full bg-appCanvas border border-cardBorder rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-forestGreen">
+      </div>
+
+      <!-- Staff List Table -->
+      <div class="overflow-y-auto flex-1 border border-slate-200 rounded-2xl">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="bg-slate-100 text-slate-600 font-black text-[11px] sticky top-0">
+            <tr>
+              <th class="py-2.5 px-3">Login ID (Username)</th>
+              <th class="py-2.5 px-3 text-center">Bookings</th>
+              <th class="py-2.5 px-3">Password Change Karein</th>
+              <th class="py-2.5 px-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="staffPasswordsTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
       </div>
     </div>
   </div>
