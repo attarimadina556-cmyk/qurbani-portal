@@ -2079,7 +2079,7 @@
 
         <!-- Indian Islamic Mosque Watermark (Jama Masjid, Delhi, India) -->
         <div style="position: absolute; inset: 0; pointer-events: none; opacity: 0.07; z-index: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 16px;">
-          <img src="/jama_masjid_delhi_opt.jpg" style="width: 96%; height: 86%; object-fit: cover; object-position: center 30%; filter: grayscale(35%) contrast(125%); border-radius: 14px;" alt="Jama Masjid Delhi Watermark">
+          <img src="" onload="if(!this.dataset.set){this.dataset.set=1;this.src=REAL_ASSETS.watermark;}" style="width: 96%; height: 86%; object-fit: cover; object-position: center 30%; filter: grayscale(35%) contrast(125%); border-radius: 14px;" alt="Jama Masjid Delhi Watermark">
         </div>
 
         <!-- 4 Golden Filigree Corner Ornaments -->
@@ -2599,8 +2599,7 @@
 
       
 
-      <!-- Offscreen container for high-speed background receipt canvas capture -->
-      <div id="receiptPreRenderArea" style="position: fixed; left: -9999px; top: 0; width: 680px; z-index: -100; pointer-events: none; opacity: 1;"></div>
+
 
       <!-- Dual Dispatch Cards: Donor & Agent -->
       <div class="space-y-3.5 mb-5 overflow-y-auto">
@@ -7498,8 +7497,8 @@ ${appSettings.committeeAddress || 'Markaz: Badi Masjid Road, Mominpura, Nagpur �
         if (!tempContainer) {
           tempContainer = document.createElement('div');
           tempContainer.id = 'receiptPreRenderArea';
-          document.body.appendChild(tempContainer);
         }
+        if (tempContainer.parentElement !== document.body) document.body.appendChild(tempContainer);
         tempContainer.style.cssText = 'position: fixed; left: -9999px; top: 0; width: 680px; z-index: -100; pointer-events: none; opacity: 1;';
 
         tempContainer.innerHTML = buildReceiptHtml(ord);
@@ -8734,9 +8733,20 @@ function openNewOrderModal() {
       if (typeEl) typeEl.textContent = isAq ? ('عقیقہ بکنگ (' + hissaCount + ' Hissa)') : ('قربانی بکنگ (' + hissaCount + ' Hissa)');
       if (amountsEl) amountsEl.textContent = 'Kul: ₹' + tot.toLocaleString('en-IN') + ' | Ada: ₹' + paid.toLocaleString('en-IN') + ' | Baqaya: ₹' + bal.toLocaleString('en-IN');
 
-      // Reset image preview state
+      // Check if we already rendered this exact order in sendBookingReceiptDirectWhatsApp
       const previewImg = document.getElementById('waDispatchPreviewImg');
       const spinner = document.getElementById('waDispatchLoadingSpinner');
+      if (activeDispatchDataUrl && activeDispatchOrder && String(activeDispatchOrder.id) === String(ord.id)) {
+        if (previewImg) {
+          previewImg.src = activeDispatchDataUrl;
+          previewImg.classList.remove('opacity-30');
+        }
+        if (spinner) spinner.classList.add('hidden');
+        activeDispatchCaption = buildWhatsAppReceiptCaption(ord);
+        openModal('waDispatchModal');
+        return;
+      }
+
       if (previewImg) {
         previewImg.src = '';
         previewImg.classList.add('opacity-30');
@@ -8991,5 +9001,6 @@ function openNewOrderModal() {
     </div>
   </div>
 
+  <div id="receiptPreRenderArea" style="position: fixed; left: -9999px; top: 0; width: 680px; z-index: -100; pointer-events: none; opacity: 1;"></div>
 </body>
 </html>
