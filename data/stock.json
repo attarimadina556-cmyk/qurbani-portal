@@ -17,20 +17,20 @@
       {
         "id": "lot-2026-1",
         "date": "2026-05-10",
-        "title": "Mominpura Mandi - Lot 1",
+        "title": "Batch Lot 1 - Mominpura",
         "animals": 50,
         "rate": 28000,
-        "mandi": "Mominpura Nagpur",
-        "notes": "Awwal category bade jaanwar"
+        "mandi": "Mominpura Center",
+        "notes": "Awwal category Qurbani Units"
       },
       {
         "id": "lot-2026-2",
         "date": "2026-05-18",
-        "title": "Kamptee Mandi - Lot 2",
+        "title": "Batch Lot 2 - Kamptee",
         "animals": 35,
         "rate": 29500,
         "mandi": "Kamptee",
-        "notes": "Doem category tandurust jaanwar"
+        "notes": "Doem category Qurbani Units"
       }
     ]
   },
@@ -46,8 +46,8 @@
         "title": "Initial Booking Lot",
         "animals": 10,
         "rate": 30000,
-        "mandi": "Nagpur Mandi",
-        "notes": "Bade jaanwar 10 adad = 70 hisse"
+        "mandi": "Nagpur Center",
+        "notes": "10 Units = 70 Hisse"
       }
     ]
   }
