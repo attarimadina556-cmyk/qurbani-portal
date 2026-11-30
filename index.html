@@ -3359,6 +3359,30 @@
           portalStockData['2027'] = rStock27;
         }
 
+        
+        // Automatic static fallback (e.g. GitHub Pages CDN)
+        if (!r26) {
+          r26 = await fetch(`data/orders_2026.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null);
+        }
+        if (!r27) {
+          r27 = await fetch(`data/orders_2027.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null);
+        }
+        if (!rExp) {
+          rExp = await fetch(`data/expenses.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null);
+        }
+        if (!rAg) {
+          rAg = await fetch(`data/agents.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null);
+        }
+        if (!rSet) {
+          rSet = await fetch(`data/settings.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null);
+        }
+        if (!rStock26) {
+          rStock26 = await fetch(`data/stock_2026.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null);
+        }
+        if (!rStock27) {
+          rStock27 = await fetch(`data/stock_2027.json?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null);
+        }
+
         if (Array.isArray(r26) && r26.length > 0) {
           orders2026 = r26;
           try { localStorage.setItem('alfajr_cached_orders2026', JSON.stringify(r26)); } catch(e){}
@@ -7707,12 +7731,19 @@ function openNewOrderModal() {
 
       try {
         const method = editId ? 'PUT' : 'POST';
-        const res = await fetch('/api/orders?year=' + yr, {
-          method: method,
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const saved = await res.json();
+        let saved = payload;
+        try {
+          const res = await fetch('/api/orders?year=' + yr, {
+            method: method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            saved = await res.json();
+          }
+        } catch(apiErr) {
+          console.warn('API save fallback to client storage:', apiErr);
+        }
 
         const targetList = (yr === '2026') ? orders2026 : orders2027;
         if (editId) {
