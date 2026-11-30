@@ -333,10 +333,10 @@
           <!-- Dedicated Stock Management Navigation (جانور و حصہ اسٹاک) -->
           <button onclick="openStockModal()" id="nav-stock" class="sidebar-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition cursor-pointer text-textSub hover:bg-appCanvas hover:text-black">
             <div class="flex items-center gap-3">
-              <i class="fa-solid fa-cow w-4 text-emerald-600"></i>
-              <span>Stock Details (جانور و حصہ)</span>
+              <i class="fa-solid fa-boxes-stacked w-4 text-emerald-600"></i>
+              <span>Stock Details (یونٹ و حصہ)</span>
             </div>
-            <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-forestGreen" id="sideStockBadge">0 Janwar</span>
+            <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-forestGreen" id="sideStockBadge">0 Units</span>
           </button>
 
           <!-- Dedicated Agent Commission Register (डेस्कटॉप पर अलग से कमीशन का ऑप्शन) -->
@@ -687,7 +687,7 @@
                 <div class="h-8 w-px bg-white/20"></div>
                 <div class="text-center px-2 cursor-pointer hover:opacity-80 transition" onclick="filterOrdersByAqeeqah('AQEEQAH')" title="عقیقہ کے کل حصے">
                   <div class="text-xl sm:text-2xl font-black text-amber-300" id="dashAqeeqahHisse">0</div>
-                  <span class="text-[9px] font-black text-amber-200 uppercase block">🐐 کل حصّے</span>
+                  <span class="text-[9px] font-black text-amber-200 uppercase block">🌙 کل حصّے</span>
                 </div>
                 <div class="pl-2 border-l border-white/20">
                   <button onclick="openNewAqeeqahOrderModal()" class="bg-indigo-500 hover:bg-indigo-600 active:scale-95 text-white text-xs font-black px-3.5 py-2.5 rounded-xl transition shadow flex items-center gap-1.5 cursor-pointer">
@@ -708,20 +708,20 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
               <div class="flex items-center gap-3">
                 <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-forestGreen to-emerald-700 text-amber-300 flex items-center justify-center text-xl font-black shadow-sm flex-shrink-0">
-                  <i class="fa-solid fa-cow"></i>
+                  <i class="fa-solid fa-boxes-stacked"></i>
                 </div>
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
-                    <h3 class="text-base font-black text-textMain tracking-tight">Qurbani Animals & Shares Live Stock Control</h3>
+                    <h3 class="text-base font-black text-textMain tracking-tight">Qurbani Units & Shares Live Stock Control</h3>
                     <span class="text-[10px] font-black bg-emerald-100 text-forestGreen px-2.5 py-0.5 rounded-full border border-emerald-300">
-                      1 Bada Jaanwar = 7 Hisse (بڑا جانور = 7 حصے)
+                      1 Unit = 7 Hisse (۱ یونٹ = ۷ حصے)
                     </span>
                     <span id="stockStatusBadge" class="text-[10px] font-black bg-blue-100 text-blue-900 px-2 py-0.5 rounded-full border border-blue-300">
                       🟢 Live Auto-Sync
                     </span>
                   </div>
                   <p class="text-xs text-textSub mt-0.5">
-                    جانور اور حصوں کا باقاعدہ اسٹاک کھاتہ • بکنگ ہوتے ہی حصے اور جانور خودکار مائنس پلس ہوتے ہیں
+                    یونٹس اور حصوں کا باقاعدہ اسٹاک کھاتہ • بکنگ ہوتے ہی حصے اور یونٹس خودکار مائنس پلس ہوتے ہیں
                   </p>
                 </div>
               </div>
@@ -730,7 +730,7 @@
               <div class="flex items-center gap-2 flex-shrink-0">
                 <button type="button" onclick="openStockModal()" class="bg-emerald-50 hover:bg-emerald-100 text-forestGreen border border-emerald-300 text-xs font-black px-3.5 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm">
                   <i class="fa-solid fa-boxes-stacked"></i>
-                  <span>Mandi Khata & Batches</span>
+                  <span>Stock Khata & Batches</span>
                 </button>
               </div>
             </div>
@@ -743,15 +743,15 @@
                 <div class="flex items-center justify-between mb-3">
                   <div class="flex items-center gap-2">
                     <span class="w-8 h-8 rounded-xl bg-forestGreen text-white flex items-center justify-center text-xs font-black">
-                      <i class="fa-solid fa-cow"></i>
+                      <i class="fa-solid fa-boxes-stacked"></i>
                     </span>
                     <div>
-                      <span class="text-xs font-black text-forestGreen uppercase tracking-wider block">1. Animal Quantity (جانور کا اسٹاک)</span>
-                      <span class="text-[11px] text-slate-500 font-semibold">Total Bade Jaanwar in Committee Stock</span>
+                      <span class="text-xs font-black text-forestGreen uppercase tracking-wider block">1. Unit Quantity (یونٹ کا اسٹاک)</span>
+                      <span class="text-[11px] text-slate-500 font-semibold">Total 7-Share Units in Committee Stock</span>
                     </div>
                   </div>
                   <span class="text-xs font-black text-forestGreen bg-white px-2.5 py-1 rounded-xl border border-emerald-200" id="stockAnimalRatioLabel">
-                    1 Janwar = 7 Hisse
+                    1 Unit = 7 Hisse
                   </span>
                 </div>
 
@@ -760,17 +760,17 @@
                   <div>
                     <span class="text-[10px] font-bold text-slate-500 uppercase block">Total Stock</span>
                     <span class="text-2xl sm:text-3xl font-black text-forestGreen" id="stockTotalAnimalsDisplay">0</span>
-                    <span class="text-[9px] font-bold text-slate-400 block">Jaanwar</span>
+                    <span class="text-[9px] font-bold text-slate-400 block">Units</span>
                   </div>
                   <div class="border-x border-slate-200">
                     <span class="text-[10px] font-bold text-slate-500 uppercase block">Booked Eq.</span>
                     <span class="text-2xl sm:text-3xl font-black text-amber-700" id="stockBookedAnimalsDisplay">0.0</span>
-                    <span class="text-[9px] font-bold text-slate-400 block">Jaanwar</span>
+                    <span class="text-[9px] font-bold text-slate-400 block">Units</span>
                   </div>
                   <div>
                     <span class="text-[10px] font-bold text-slate-500 uppercase block">Remaining</span>
                     <span class="text-2xl sm:text-3xl font-black text-emerald-600" id="stockRemainingAnimalsDisplay">0</span>
-                    <span class="text-[9px] font-bold text-slate-400 block">Jaanwar Left</span>
+                    <span class="text-[9px] font-bold text-slate-400 block">Units Left</span>
                   </div>
                 </div>
 
@@ -778,10 +778,10 @@
                 <div class="bg-emerald-800 text-white p-2.5 rounded-xl text-xs font-bold flex items-center justify-between">
                   <span class="flex items-center gap-1.5">
                     <i class="fa-solid fa-circle-check text-emerald-300 text-xs"></i>
-                    <span>باقی بچے جانور:</span>
+                    <span>باقی بچے یونٹس:</span>
                   </span>
                   <span class="font-black text-amber-300 text-xs" id="stockRemainingAnimalsDetailed">
-                    0 Janwar + 0 Hisse Baqi
+                    0 Units + 0 Hisse Baqi
                   </span>
                 </div>
               </div>
@@ -852,10 +852,10 @@
               <div id="stockDeficitAlert" class="hidden mt-2.5 p-2.5 bg-rose-50 border border-rose-300 rounded-xl text-xs font-bold text-rose-800 flex items-center justify-between">
                 <div class="flex items-center gap-2">
                   <i class="fa-solid fa-triangle-exclamation text-rose-600 text-sm"></i>
-                  <span id="stockDeficitAlertText">Stock Kam Hai! Mazid Janwar Kharidne Ki Zaroorat Hai.</span>
+                  <span id="stockDeficitAlertText">Stock Kam Hai! Mazid Units Add Karne Ki Zaroorat Hai.</span>
                 </div>
                 <button type="button" onclick="openStockModal()" class="bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black px-3 py-1 rounded-lg transition cursor-pointer">
-                  + Janwar Add Karein
+                  + Unit Add Karein
                 </button>
               </div>
             </div>
@@ -864,21 +864,21 @@
             <div class="bg-emerald-50/60 p-3 rounded-2xl border border-emerald-200 flex flex-col sm:flex-row items-center justify-between gap-3">
               <div class="flex items-center gap-2 text-xs font-bold text-forestGreen">
                 <i class="fa-solid fa-bolt text-amber-500"></i>
-                <span>Quick Stock Adjust (فوری جانور کم یا زیادہ کریں):</span>
+                <span>Quick Stock Adjust (فوری یونٹ کم یا زیادہ کریں):</span>
               </div>
 
               <div class="flex items-center gap-1.5 flex-wrap">
                 <button type="button" onclick="quickAdjustStockAnimals(-1)" class="bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-xl text-xs font-black transition cursor-pointer active:scale-95 shadow-sm" title="1 Janwar Kam Karein">
-                  - 1 Janwar
+                  - 1 Unit
                 </button>
                 <button type="button" onclick="quickAdjustStockAnimals(1)" class="bg-white hover:bg-emerald-50 text-forestGreen border border-emerald-300 px-2.5 py-1 rounded-xl text-xs font-black transition cursor-pointer active:scale-95 shadow-sm" title="1 Janwar Badhayein">
-                  + 1 Janwar (7 Hisse)
+                  + 1 Unit (7 Hisse)
                 </button>
                 <button type="button" onclick="quickAdjustStockAnimals(5)" class="bg-white hover:bg-emerald-50 text-forestGreen border border-emerald-300 px-2.5 py-1 rounded-xl text-xs font-black transition cursor-pointer active:scale-95 shadow-sm" title="5 Janwar Badhayein">
-                  + 5 Janwar (35 Hisse)
+                  + 5 Units (35 Hisse)
                 </button>
                 <button type="button" onclick="quickAdjustStockAnimals(10)" class="bg-forestGreen hover:bg-forestGreenHover text-white px-3 py-1 rounded-xl text-xs font-black transition cursor-pointer active:scale-95 shadow" title="10 Janwar Badhayein">
-                  + 10 Janwar (70 Hisse)
+                  + 10 Units (70 Hisse)
                 </button>
 
                 <!-- Direct Number Edit Box -->
@@ -1159,7 +1159,7 @@
                 📜 <b>0</b> रसीदें
               </span>
               <span id="marfatSummaryHissas" class="bg-white px-3 py-1 rounded-full border border-emerald-200 text-forestGreen shadow-xs">
-                🐐 <b>0</b> कुल हिस्से
+                🌙 <b>0</b> कुल हिस्से
               </span>
               <span id="marfatSummaryAmount" class="bg-emerald-600 text-white px-3 py-1 rounded-full shadow-xs">
                 💰 कुल रकम: <b>₹0</b>
@@ -1269,7 +1269,7 @@
             <div class="flex items-center justify-between mb-4">
               <div>
                 <h3 class="text-base font-black text-textMain">Qurbani Intezamia Akhrajaat (Expenses Breakdown)</h3>
-                <p class="text-xs text-textSub">Mandi khareed, Qasai ujrat, Gaadi kiraya, Chara aur Packing kharch</p>
+                <p class="text-xs text-textSub">Intezam kharch, Qasai ujrat, Gaadi kiraya aur Packing kharch</p>
               </div>
               <button onclick="openNewExpenseModal()" class="text-xs font-bold text-forestGreen hover:underline">
                 + Naya Kharch Jodein
@@ -2374,7 +2374,7 @@
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kharch Category *</label>
           <select id="expCategory" required class="w-full px-3.5 py-2.5 rounded-xl bg-appCanvas border border-slate-300 text-xs font-bold focus:outline-none">
-            <option value="Janwaron Ki Khareed (Animal Purchase)">Janwaron Ki Khareed (Animal Purchase)</option>
+            <option value="Qurbani Intezam / Unit Stock">Qurbani Intezam / Unit Stock</option>
             <option value="Kasai wa Zibah Ujrat (Butcher Fees)">Kasai wa Zibah Ujrat (Butcher Fees)</option>
             <option value="Transportation & Gaadi Kiraya">Transportation & Gaadi Kiraya</option>
             <option value="Chara wa Daana (Fodder & Care)">Chara wa Daana (Fodder & Care)</option>
@@ -2821,16 +2821,16 @@
       <div class="flex items-center justify-between pb-4 border-b border-cardBorder mb-4 shrink-0">
         <div class="flex items-center gap-3">
           <div class="w-12 h-12 rounded-2xl bg-forestGreen text-amber-300 flex items-center justify-center text-2xl font-black shadow-sm flex-shrink-0">
-            <i class="fa-solid fa-cow"></i>
+            <i class="fa-solid fa-boxes-stacked"></i>
           </div>
           <div>
             <h3 class="text-lg font-black text-textMain flex items-center gap-2">
-              <span>Qurbani Animals & Shares Inventory (اسٹاک کھاتہ)</span>
+              <span>Qurbani Units & Shares Inventory (اسٹاک کھاتہ)</span>
               <span class="text-[11px] font-black bg-emerald-100 text-forestGreen px-2.5 py-0.5 rounded-full border border-emerald-300" id="stockModalYearBadge">
                 Year 2026
               </span>
             </h3>
-            <p class="text-xs text-textSub">1 بڑا جانور = 7 حصے • منڈی کی خریداری اور لائیو بکنگ کے مطابق مائنس پلس کا مکمل حساب</p>
+            <p class="text-xs text-textSub">۱ یونٹ = ۷ حصے • اسٹاک اور لائیو بکنگ کے مطابق مائنس پلس کا مکمل حساب</p>
           </div>
         </div>
         <button onclick="closeModal('stockModal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm cursor-pointer transition">
@@ -2841,9 +2841,9 @@
       <!-- Quick Summary Stats Strip -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5 shrink-0">
         <div class="bg-emerald-50 p-3 rounded-2xl border border-emerald-200 text-center">
-          <span class="text-[10px] font-bold text-slate-500 uppercase block">Total Animals</span>
+          <span class="text-[10px] font-bold text-slate-500 uppercase block">Total Units</span>
           <span class="text-2xl font-black text-forestGreen" id="modalStockTotalAnimals">0</span>
-          <span class="text-[9px] font-bold text-slate-400 block">Kul Janwar</span>
+          <span class="text-[9px] font-bold text-slate-400 block">Kul Units</span>
         </div>
         <div class="bg-teal-50 p-3 rounded-2xl border border-teal-200 text-center">
           <span class="text-[10px] font-bold text-slate-500 uppercase block">Total Capacity</span>
@@ -2853,12 +2853,12 @@
         <div class="bg-amber-50 p-3 rounded-2xl border border-amber-200 text-center">
           <span class="text-[10px] font-bold text-slate-500 uppercase block">Booked Hisse</span>
           <span class="text-2xl font-black text-amber-700" id="modalStockBookedShares">0</span>
-          <span class="text-[9px] font-bold text-slate-400 block" id="modalStockBookedAnimalsEq">0.0 Janwar</span>
+          <span class="text-[9px] font-bold text-slate-400 block" id="modalStockBookedAnimalsEq">0.0 Units</span>
         </div>
         <div class="bg-purple-50 p-3 rounded-2xl border border-purple-200 text-center">
           <span class="text-[10px] font-bold text-slate-500 uppercase block">Remaining Free</span>
           <span class="text-2xl font-black text-purple-800" id="modalStockRemainingShares">0</span>
-          <span class="text-[9px] font-bold text-slate-400 block" id="modalStockRemainingAnimalsEq">0 Janwar Left</span>
+          <span class="text-[9px] font-bold text-slate-400 block" id="modalStockRemainingAnimalsEq">0 Units Left</span>
         </div>
       </div>
 
@@ -2866,7 +2866,7 @@
       <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 mb-5 shrink-0">
         <h4 class="text-xs font-black text-forestGreen mb-3 flex items-center gap-1.5 uppercase tracking-wider">
           <i class="fa-solid fa-plus-circle text-sm"></i>
-          <span>Add Animal Purchase Lot (منڈی سے نئے جانوروں کی خریداری کا اندراج):</span>
+          <span>Add Stock Lot (نئے یونٹس / اسٹاک کا اندراج):</span>
         </h4>
         <form id="addStockBatchForm" onsubmit="handleAddNewStockBatch(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
           <div>
@@ -2874,25 +2874,25 @@
             <input type="date" id="stockBatchDate" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-textMain focus:outline-none focus:border-forestGreen">
           </div>
           <div>
-            <label class="block font-bold text-slate-600 mb-1">Mandi / Lot Title (منڈی کا نام):</label>
-            <input type="text" id="stockBatchTitle" required placeholder="e.g. Mominpura Mandi Lot 3" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-textMain focus:outline-none focus:border-forestGreen">
+            <label class="block font-bold text-slate-600 mb-1">Batch / Lot Title (بیچ کا نام):</label>
+            <input type="text" id="stockBatchTitle" required placeholder="e.g. Al-Fajr Batch Lot 3" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-textMain focus:outline-none focus:border-forestGreen">
           </div>
           <div>
-            <label class="block font-bold text-slate-600 mb-1">Number of Animals (جانوروں کی تعداد):</label>
+            <label class="block font-bold text-slate-600 mb-1">Number of Units (یونٹس کی تعداد):</label>
             <input type="number" id="stockBatchAnimals" min="1" required placeholder="e.g. 10" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-black text-forestGreen focus:outline-none focus:border-forestGreen text-center">
           </div>
           <div>
-            <label class="block font-bold text-slate-600 mb-1">Rate per Animal (فی جانور رقم ₹):</label>
+            <label class="block font-bold text-slate-600 mb-1">Rate per Unit (فی یونٹ رقم ₹):</label>
             <input type="number" id="stockBatchRate" placeholder="e.g. 28000" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-textMain focus:outline-none focus:border-forestGreen">
           </div>
           <div class="sm:col-span-3">
             <label class="block font-bold text-slate-600 mb-1">Notes / Description (تفصیلات / کیٹگری):</label>
-            <input type="text" id="stockBatchNotes" placeholder="e.g. Awwal quality tandurust bail, safed rang" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-textMain focus:outline-none focus:border-forestGreen">
+            <input type="text" id="stockBatchNotes" placeholder="e.g. Qurbani Batch / Lot Details" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-textMain focus:outline-none focus:border-forestGreen">
           </div>
           <div class="flex items-end">
             <button type="submit" class="w-full bg-forestGreen hover:bg-forestGreenHover text-white font-black py-2.5 rounded-xl transition cursor-pointer shadow flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-plus"></i>
-              <span>Save Janwar Batch</span>
+              <span>Save Stock Batch</span>
             </button>
           </div>
         </form>
@@ -2903,7 +2903,7 @@
         <div class="flex items-center justify-between mb-2">
           <h4 class="text-xs font-black text-slate-700 flex items-center gap-1.5">
             <i class="fa-solid fa-list-check text-forestGreen"></i>
-            <span>Animal Purchase Lots History (خریداری کے لاٹس کی فہرست):</span>
+            <span>Stock Lots History (اسٹاک لاٹس کی فہرست):</span>
           </h4>
           <span class="text-[10px] font-bold text-slate-500" id="modalStockLotsCount">0 Lots</span>
         </div>
@@ -2912,10 +2912,10 @@
             <thead>
               <tr class="bg-slate-100 text-slate-600 font-bold border-b border-slate-200 text-[11px]">
                 <th class="py-2.5 px-3">Date</th>
-                <th class="py-2.5 px-3">Lot Title & Mandi</th>
-                <th class="py-2.5 px-3 text-center">Animals</th>
+                <th class="py-2.5 px-3">Lot Title & Batch</th>
+                <th class="py-2.5 px-3 text-center">Units</th>
                 <th class="py-2.5 px-3 text-center">Shares (x7)</th>
-                <th class="py-2.5 px-3 text-right">Rate / Animal</th>
+                <th class="py-2.5 px-3 text-right">Rate / Unit</th>
                 <th class="py-2.5 px-3 text-right">Total Cost</th>
                 <th class="py-2.5 px-3 text-center">Action</th>
               </tr>
@@ -3584,8 +3584,8 @@
         bakraAnimals: 0,
         notes: "Ijtemai Qurbani 1447H / 2026 Stock",
         batches: [
-          { id: "lot-2026-1", date: "2026-05-10", title: "Mominpura Mandi - Lot 1", animals: 50, rate: 28000, mandi: "Mominpura Nagpur", notes: "Awwal category bade jaanwar" },
-          { id: "lot-2026-2", date: "2026-05-18", title: "Kamptee Mandi - Lot 2", animals: 35, rate: 29500, mandi: "Kamptee", notes: "Doem category tandurust jaanwar" }
+          { id: "lot-2026-1", date: "2026-05-10", title: "Batch Lot 1 - Mominpura", animals: 50, rate: 28000, mandi: "Mominpura Center", notes: "Awwal category Qurbani Units" },
+          { id: "lot-2026-2", date: "2026-05-18", title: "Batch Lot 2 - Kamptee", animals: 35, rate: 29500, mandi: "Kamptee", notes: "Doem category Qurbani Units" }
         ]
       },
       "2027": {
@@ -3667,7 +3667,7 @@
         const remLoose = remainingShares % sharePerAnimal;
         if (elRemAnim) elRemAnim.innerText = remFull;
         if (elRemAnimDet) {
-          elRemAnimDet.innerText = `${remFull} Janwar + ${remLoose} Hisse Baqi`;
+          elRemAnimDet.innerText = `${remFull} Units + ${remLoose} Hisse Baqi`;
           elRemAnimDet.className = 'font-black text-amber-300 text-xs';
         }
       } else {
@@ -3675,7 +3675,7 @@
         const deficitAnimals = Math.ceil(deficitShares / sharePerAnimal);
         if (elRemAnim) elRemAnim.innerText = '-' + deficitAnimals;
         if (elRemAnimDet) {
-          elRemAnimDet.innerText = `⚠️ ${deficitAnimals} Janwar Ki Kami (${deficitShares} Hisse Ziyada Booked)`;
+          elRemAnimDet.innerText = `⚠️ ${deficitAnimals} Units Ki Kami (${deficitShares} Hisse Ziyada Booked)`;
           elRemAnimDet.className = 'font-black text-rose-300 text-xs';
         }
       }
@@ -3725,7 +3725,7 @@
         const deficitShares = Math.abs(remainingShares);
         const deficitAnimals = Math.ceil(deficitShares / sharePerAnimal);
         if (alertText) {
-          alertText.innerText = `⚠️ Stock Kam Hai! ${deficitShares} Hisse Ziyada Book Ho Gaye Hain. Kam az Kam ${deficitAnimals} Mazeed Janwar Kharidna Zaroori Hai!`;
+          alertText.innerText = `⚠️ Stock Kam Hai! ${deficitShares} Hisse Ziyada Book Ho Gaye Hain. Kam az Kam ${deficitAnimals} Mazeed Units Add Karna Zaroori Hai!`;
         }
       } else {
         if (progBar) progBar.className = 'bg-gradient-to-r from-forestGreen to-emerald-500 h-full transition-all duration-500 rounded-full';
@@ -3739,7 +3739,7 @@
       }
       const sideStockBadge = document.getElementById('sideStockBadge');
       if (sideStockBadge) {
-        sideStockBadge.innerText = `${totalAnimals} Janwar (${remainingShares} Hisse Baqi)`;
+        sideStockBadge.innerText = `${totalAnimals} Units (${remainingShares} Hisse Baqi)`;
       }
     }
 
@@ -3789,7 +3789,7 @@
       }
 
       updateStockDashboardCard();
-      showToast(`Stock updated: ${newTotal} Janwar (${newTotal * 7} Hisse) mahfooz!`);
+      showToast(`Stock updated: ${newTotal} Units (${newTotal * 7} Hisse) mahfooz!`);
     }
 
     function openStockModal() {
@@ -3817,7 +3817,7 @@
       if (mBookShares) mBookShares.innerText = bookedShares;
 
       const mBookAnimEq = document.getElementById('modalStockBookedAnimalsEq');
-      if (mBookAnimEq) mBookAnimEq.innerText = `${(bookedShares / sharePerAnimal).toFixed(1)} Janwar Eq.`;
+      if (mBookAnimEq) mBookAnimEq.innerText = `${(bookedShares / sharePerAnimal).toFixed(1)} Units Eq.`;
 
       const mRemShares = document.getElementById('modalStockRemainingShares');
       if (mRemShares) mRemShares.innerText = remainingShares;
@@ -3827,7 +3827,7 @@
         if (remainingShares >= 0) {
           const remFull = Math.floor(remainingShares / sharePerAnimal);
           const remLoose = remainingShares % sharePerAnimal;
-          mRemAnimEq.innerText = `${remFull} Janwar + ${remLoose} Hisse Baqi`;
+          mRemAnimEq.innerText = `${remFull} Units + ${remLoose} Hisse Baqi`;
         } else {
           mRemAnimEq.innerText = `⚠️ ${Math.abs(remainingShares)} Hisse Kami`;
         }
@@ -3872,7 +3872,7 @@
           <tr class="hover:bg-slate-50 transition border-b border-slate-100">
             <td class="py-2.5 px-3 font-semibold text-slate-600">${b.date || '-'}</td>
             <td class="py-2.5 px-3">
-              <span class="font-bold text-forestGreen block">${b.title || 'Mandi Lot'}</span>
+              <span class="font-bold text-forestGreen block">${b.title || 'Stock Lot'}</span>
               <span class="text-[10px] text-slate-500">${b.notes || b.mandi || ''}</span>
             </td>
             <td class="py-2.5 px-3 text-center font-black text-slate-800 text-sm">
@@ -3903,7 +3903,7 @@
       const notes = document.getElementById('stockBatchNotes').value;
 
       if (!animals || animals <= 0) {
-        alert('Barahe karam janwar ki sahi tadaad darj karein.');
+        alert('Barahe karam units ki sahi tadaad darj karein.');
         return;
       }
 
@@ -3913,7 +3913,7 @@
       const newBatch = {
         id: 'lot-' + Date.now(),
         date: date || new Date().toISOString().split('T')[0],
-        title: title || `Mandi Lot ${stock.batches.length + 1}`,
+        title: title || `Stock Lot ${stock.batches.length + 1}`,
         animals: animals,
         rate: rate,
         mandi: title,
@@ -3954,7 +3954,7 @@
 
       openStockModal();
       updateStockDashboardCard();
-      showToast(`MashaAllah! Naya Lot darj ho gaya: +${animals} Janwar (+${animals * 7} Hisse)`);
+      showToast(`MashaAllah! Naya Lot darj ho gaya: +${animals} Units (+${animals * 7} Hisse)`);
     }
 
     async function deleteStockBatch(batchId) {
@@ -4317,7 +4317,7 @@
           const totHisse = filtered.reduce((sum, o) => sum + parseInt(o.hissaCount || 1), 0);
           const totRaqam = filtered.reduce((sum, o) => sum + parseFloat(o.totalAmount || 0), 0);
           if (mOrders) mOrders.innerHTML = `📜 <b>${filtered.length}</b> रसीदें`;
-          if (mHissas) mHissas.innerHTML = `🐐 <b>${totHisse}</b> कुल हिस्से`;
+          if (mHissas) mHissas.innerHTML = `🌙 <b>${totHisse}</b> कुल हिस्से`;
           if (mAmount) mAmount.innerHTML = `💰 कुल रकम: <b>₹${totRaqam.toLocaleString('en-IN')}</b>`;
         } else {
           banner.classList.add('hidden');
@@ -5923,7 +5923,7 @@ _Min Janib:_
         const donorDisplay = (ord.donorName && ord.donorName !== names) 
           ? (ord.donorName.toUpperCase() + ' (' + names + ')')
           : (names.toUpperCase());
-        const hissaText = (ord.hissaCount || 1) + ' Hissa (Bada Jaanwar)';
+        const hissaText = (ord.hissaCount || 1) + ' Hissa (Ijtemai Qurbani)';
 
         // Line 2: Certification intro
         ctx.font = 'italic 14.5px "Georgia", "Times New Roman", serif';
@@ -5955,7 +5955,7 @@ _Min Janib:_
         ctx.font = '14px "Georgia", "Times New Roman", serif';
         ctx.fillStyle = '#1F2937';
         ctx.textAlign = 'left';
-        ctx.fillText('Animal Details: (Type/Share)', 230, 394);
+        ctx.fillText('Qurbani Details: (Type/Share)', 230, 394);
 
         ctx.font = 'bold 14px "Georgia", serif';
         ctx.fillStyle = '#064E3B';
@@ -6042,7 +6042,7 @@ Mo: +7879911477
 
 الحمد للہ عزوجل! آپ نے جس بچے/بچی کے مبارک نام سے **عقیقہ** درج کروایا تھا:
 👶 *${childName}*
-*Alhamdulillah!* شریعتِ مطہرہ کے عین مطابق مسنون طریقے سے اس نام سے **عقیقہ کا جانور ذبح کر دیا گیا ہے**۔ 🤲✨
+*Alhamdulillah!* شریعتِ مطہرہ کے عین مطابق مسنون طریقے سے اس نام سے **عقیقہ کی قربانی ذبح کر دی گئی ہے**۔ 🤲✨
 
 📜 *آپ کی آفیشل سندِ ذبح عقیقہ (Official Sanad-e-Zibah Aqeeqah) ساتھ میں شیئر کی جا رہی ہے۔*
 
@@ -6082,7 +6082,7 @@ _دعاؤں کا طلبگار:_
 
 ✨ *خوشخبری برائے قربانی (ذبیحہ مکمل)* ✨
 
-*Al-Fajr Committee, Ahle Sunnat Wal Jamaat, Nagpur* ki janib se aapko ba-sad musarrat ittila di jaati hai ki aapne jis mubarak naam se Ijtimai Qurbani mein hissa liya tha, *Alhamdulillah* Shariyat-e-Mutahhara ke mutabiq us naam se jaanwar ki Qurbani ba-husn-o-khoobi mukammal ho chuki hai. 🕋✨
+*Al-Fajr Committee, Ahle Sunnat Wal Jamaat, Nagpur* ki janib se aapko ba-sad musarrat ittila di jaati hai ki aapne jis mubarak naam se Ijtimai Qurbani mein hissa liya tha, *Alhamdulillah* Shariyat-e-Mutahhara ke mutabiq us naam se Ijtemai Qurbani ba-husn-o-khoobi mukammal ho chuki hai. 🕋✨
 
 📜 *Aapki Official Sanad-e-Takmeel-e-Qurbani (Zibah Certificate Image) sath mein share ki ja rahi hai.*
 
@@ -6205,7 +6205,7 @@ _Min Janib:_
       const titleEl = document.getElementById('zibahDispatchTitle');
       if (titleEl) {
         titleEl.innerHTML = isAq
-          ? `<span>🎉 Mubarak Ho! Aqeeqah Ka Jaanwar Zibah Ho Gaya!</span><span class="text-[10px] font-black bg-emerald-100 text-forestGreen px-2 py-0.5 rounded-full border border-emerald-300">عقیقہ ذبح</span>`
+          ? `<span>🎉 Mubarak Ho! Aqeeqah Zibah Mukammal Ho Gaya!</span><span class="text-[10px] font-black bg-emerald-100 text-forestGreen px-2 py-0.5 rounded-full border border-emerald-300">عقیقہ ذبح</span>`
           : `<span>🎉 Mubarak Ho! Qurbani Zibah Ho Gayi!</span><span class="text-[10px] font-black bg-emerald-100 text-forestGreen px-2 py-0.5 rounded-full border border-emerald-300">ذبیحہ مکمل</span>`;
       }
 
@@ -7168,7 +7168,7 @@ Rabta: ${rec.phone || 'N/A'} • ${rec.address || 'Nagpur'}
 
 📊 *Aapka Qurbani Karkardagi Summary:*
 📋 *Kul Orders Booked:* ${rec.ordersCount} Orders
-🐐 *Kul Hisse:* ${rec.hisseCount} Hisse
+📋 *Kul Hisse:* ${rec.hisseCount} Hisse
 💰 *Gross Raqam:* ₹ ${rec.grossAmount.toLocaleString('en-IN')}
 💵 *Aapka Kul Commission:* ₹ ${rec.commissionAmount.toLocaleString('en-IN')}
 🏛️ *Committee Net Wasooli:* ₹ ${rec.committeeNet.toLocaleString('en-IN')}
