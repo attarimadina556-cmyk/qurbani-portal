@@ -2042,6 +2042,9 @@
             <i class="fa-solid fa-file-pdf"></i>
             <span>📄 Download PDF</span>
           </button>
+            <button onclick="sendReceiptAsPdfWhatsApp(currentReceiptOrder)" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3.5 py-2 rounded-full flex items-center gap-1.5 cursor-pointer shadow-sm transition">
+              <i class="fa-solid fa-file-pdf"></i> <span>WhatsApp PDF</span>
+            </button>
 
           <!-- 3. Print -->
           <button onclick="printReceiptDirectly()" class="bg-black hover:bg-neutral-800 text-white text-xs font-black px-3.5 py-2 rounded-full flex items-center gap-1 cursor-pointer shadow">
@@ -6078,9 +6081,9 @@ function printReceiptDirectly() {
           onclone: (clonedDoc) => {
             const el = clonedDoc.getElementById('printableReceiptArea');
             if (el) {
-              el.style.width = '640px';
-              el.style.minWidth = '640px';
-              el.style.maxWidth = '640px';
+              el.style.width = '680px';
+              el.style.minWidth = '680px';
+              el.style.maxWidth = '680px';
               el.style.margin = '0 auto';
               el.style.boxSizing = 'border-box';
               el.style.borderRadius = '20px';
@@ -6138,9 +6141,9 @@ function printReceiptDirectly() {
           onclone: (clonedDoc) => {
             const el = clonedDoc.getElementById('printableReceiptArea');
             if (el) {
-              el.style.width = '640px';
-              el.style.minWidth = '640px';
-              el.style.maxWidth = '640px';
+              el.style.width = '680px';
+              el.style.minWidth = '680px';
+              el.style.maxWidth = '680px';
               el.style.margin = '0 auto';
               el.style.boxSizing = 'border-box';
               el.style.borderRadius = '20px';
@@ -8479,6 +8482,109 @@ function openNewOrderModal() {
       activeDispatchCaption = buildWhatsAppReceiptCaption(ord);
     }
 
+    
+    async function triggerDispatchPdfCustomer() {
+      if (!activeDispatchOrder) return;
+      await sendReceiptAsPdfWhatsApp(activeDispatchOrder, activeDispatchDataUrl);
+    }
+
+    async function sendReceiptAsPdfWhatsApp(orderOrId, preRenderedDataUrl = '') {
+      let ord = orderOrId;
+      if (typeof orderOrId === 'string') {
+        const list = getActiveYearOrders();
+        ord = list.find(o => o.id === orderOrId || o.receiptNo === orderOrId);
+        if (!ord) ord = orders2026.find(o => String(o.receiptNo) === String(orderOrId));
+      }
+      if (!ord) return;
+
+      const rcptNum = ord.receiptNo || ord.id || '---';
+      const cleanPhone = (ord.phone || '').replace(/[^0-9]/g, '');
+      const validPhone = cleanPhone.length === 10 ? ('91' + cleanPhone) : cleanPhone;
+      const isAq = (ord.orderType === 'aqeeqah' || (ord.donorName && ord.donorName.includes('عقیقہ')) || (ord.qurbaniNames && ord.qurbaniNames.some(n => String(n).includes('عقیقہ'))));
+      const captionText = buildWhatsAppReceiptCaption(ord);
+
+      showToast('📄 Official PDF Rasheed tayyar ho rahi hai...');
+
+      try {
+        let imgData = preRenderedDataUrl;
+        if (!imgData) {
+          let tempContainer = document.getElementById('receiptPreRenderArea');
+          if (!tempContainer) {
+            tempContainer = document.createElement('div');
+            tempContainer.id = 'receiptPreRenderArea';
+            document.body.appendChild(tempContainer);
+          }
+          if (tempContainer.parentElement !== document.body) document.body.appendChild(tempContainer);
+          tempContainer.style.cssText = 'position: fixed; left: -9999px; top: 0; width: 680px; z-index: -100; pointer-events: none; opacity: 1;';
+          tempContainer.innerHTML = buildReceiptHtml(ord);
+          const receiptEl = tempContainer.querySelector('#printableReceiptArea');
+          if (receiptEl) {
+            if (document.fonts) await document.fonts.ready;
+            const canvas = await html2canvas(receiptEl, {
+              scale: 2.5,
+              useCORS: true,
+              allowTaint: true,
+              backgroundColor: '#FCFBF7',
+              logging: false
+            });
+            if (canvas) imgData = canvas.toDataURL('image/png', 1.0);
+          }
+        }
+
+        const { jsPDF } = window.jspdf || {};
+        if (!jsPDF || !imgData) {
+          showToast('PDF library load nahi ho saki — Print dialog use karein.');
+          window.print();
+          return;
+        }
+
+        const pdf = new jsPDF({
+          orientation: 'portrait',
+          unit: 'mm',
+          format: 'a4'
+        });
+
+        const imgProps = pdf.getImageProperties(imgData);
+        const pdfWidth = 190;
+        const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+        const xPos = (210 - pdfWidth) / 2;
+        const yPos = 12;
+
+        pdf.addImage(imgData, 'PNG', xPos, yPos, pdfWidth, pdfHeight, undefined, 'FAST');
+
+        const filePrefix = isAq ? 'AlFajr_Aqeeqah_Rasheed_' : 'AlFajr_Qurbani_Rasheed_';
+        const fileName = filePrefix + rcptNum + '.pdf';
+        const pdfBlob = pdf.output('blob');
+        const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+        // Mobile Browser: Web Share API sends BOTH PDF File + Text together in 1 click!
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        if (isMobile && navigator.share && navigator.canShare) {
+          try {
+            const shareData = {
+              files: [pdfFile],
+              title: fileName,
+              text: captionText
+            };
+            if (navigator.canShare(shareData)) {
+              await navigator.share(shareData);
+              showToast('✅ Official PDF Rasheed aur Text WhatsApp par share ho gaya!');
+              return;
+            }
+          } catch (shareErr) {
+            if (shareErr.name === 'AbortError') return;
+          }
+        }
+
+        // Desktop / Web Fallback: Download PDF + Open WhatsApp Web with Text
+        pdf.save(fileName);
+        openWhatsAppDirect(validPhone, captionText);
+        showToast('📄 PDF (' + fileName + ') download ho gayi! WhatsApp chat mein PDF attach karke send kar dein.');
+      } catch (err) {
+        alert('PDF WhatsApp error: ' + err.message);
+      }
+    }
+
     async function triggerDispatchCustomer() {
       if (!activeDispatchOrder) return;
       const ord = activeDispatchOrder;
@@ -8756,6 +8862,12 @@ function openNewOrderModal() {
         <button id="waBtnSendCustomer" onclick="triggerDispatchCustomer()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-extrabold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2.5 shadow-lg shadow-emerald-600/25 transition cursor-pointer text-sm">
           <i class="fa-brands fa-whatsapp text-xl"></i>
           <span>📲 Customer Ko Rasheed (Image + Text) Bhejein</span>
+        </button>
+
+        <!-- BUTTON 1B: Send as PDF to Customer (PDF + Text) -->
+        <button id="waBtnSendPdfCustomer" onclick="triggerDispatchPdfCustomer()" class="w-full bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-extrabold py-3 px-4 rounded-xl flex items-center justify-center gap-2.5 shadow-md shadow-rose-600/20 transition cursor-pointer text-xs sm:text-sm">
+          <i class="fa-solid fa-file-pdf text-base"></i>
+          <span>📄 Customer Ko PDF Mein Bhejein (PDF + Text)</span>
         </button>
 
         <!-- BUTTON 2: Send to Admin (+7879911477 Janab Burhan Attari) -->
