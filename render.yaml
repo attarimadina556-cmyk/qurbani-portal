@@ -1,8 +1,10 @@
 services:
   - type: web
     name: alfajr-qurbani-portal
-    env: node
+    runtime: node
     plan: free
+    branch: main
+    autoDeployTrigger: 'commit'
     buildCommand: npm install --production
     startCommand: node server.js
     envVars:
