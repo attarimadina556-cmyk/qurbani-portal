@@ -3424,9 +3424,28 @@
           portalStockData['2027'] = rStock27;
         }
 
+        const mergeLocalOrders = (baseArr, yrStr) => {
+          let merged = Array.isArray(baseArr) ? [...baseArr] : [];
+          try {
+            const delRaw = localStorage.getItem('alfajr_deleted_orders_' + yrStr);
+            const delIds = delRaw ? (JSON.parse(delRaw) || []) : [];
+            if (delIds.length > 0) merged = merged.filter(o => !delIds.includes(o.id));
+
+            const locRaw = localStorage.getItem('alfajr_local_orders_' + yrStr);
+            const locArr = locRaw ? (JSON.parse(locRaw) || []) : [];
+            locArr.forEach(locOrd => {
+              if (!locOrd || !locOrd.id) return;
+              const idx = merged.findIndex(o => o.id === locOrd.id);
+              if (idx !== -1) merged[idx] = locOrd;
+              else merged.unshift(locOrd);
+            });
+          } catch(e) {}
+          return merged;
+        };
+
         if (Array.isArray(r26) && r26.length > 0) {
-          orders2026 = r26;
-          try { localStorage.setItem('alfajr_cached_orders2026', JSON.stringify(r26)); } catch(e){}
+          orders2026 = mergeLocalOrders(r26, '2026');
+          try { localStorage.setItem('alfajr_cached_orders2026', JSON.stringify(orders2026)); } catch(e){}
         } else if (orders2026.length === 0) {
           try {
             const cached = localStorage.getItem('alfajr_cached_orders2026');
@@ -3435,8 +3454,8 @@
         }
 
         if (Array.isArray(r27) && r27.length > 0) {
-          orders2027 = r27;
-          try { localStorage.setItem('alfajr_cached_orders2027', JSON.stringify(r27)); } catch(e){}
+          orders2027 = mergeLocalOrders(r27, '2027');
+          try { localStorage.setItem('alfajr_cached_orders2027', JSON.stringify(orders2027)); } catch(e){}
         } else if (orders2027.length === 0) {
           try {
             const cached = localStorage.getItem('alfajr_cached_orders2027');
@@ -7313,6 +7332,19 @@ function openNewOrderModal() {
       document.getElementById('orderZibahStatus').value = 'Order Pending';
       const autoToggle = document.getElementById('orderAutoWhatsAppToggle');
       if (autoToggle) autoToggle.checked = true;
+
+      // Auto-assign & lock agent/marfat when logged in as Staff/Agent
+      const activeStaff = (currentUserRole === 'staff') ? (currentStaffAgentName || localStorage.getItem('alfajr_staff_agent') || '') : '';
+      const agInpEl = document.getElementById('orderAgentName');
+      const mfInpEl = document.getElementById('orderMarfat');
+      if (activeStaff && activeStaff !== 'STAFF_COUNTER') {
+        if (agInpEl) { agInpEl.value = activeStaff; agInpEl.readOnly = true; }
+        if (mfInpEl) { mfInpEl.value = activeStaff; mfInpEl.readOnly = true; }
+      } else {
+        if (agInpEl) agInpEl.readOnly = false;
+        if (mfInpEl) mfInpEl.readOnly = false;
+      }
+
       handleHisseCountChange();
       calculateOrderAmounts();
       openModalWithHistory('orderModal');
@@ -7491,8 +7523,13 @@ function openNewOrderModal() {
       const paidAmount = (paidRaw === '' || isNaN(paidRaw)) ? 0 : parseFloat(paidRaw);
       const balanceAmount = Math.max(0, totalAmount - paidAmount);
       const paymentMode = document.getElementById('orderPaymentMode').value;
-      const marfat = (document.getElementById('orderMarfat')?.value || '').trim() || 'DIRECT';
-      const agentName = document.getElementById('orderAgentName').value.trim() || marfat || 'DIRECT';
+      const activeStaffTag = (currentUserRole === 'staff') ? (currentStaffAgentName || localStorage.getItem('alfajr_staff_agent') || 'STAFF_COUNTER') : '';
+      let marfat = (document.getElementById('orderMarfat')?.value || '').trim() || 'DIRECT';
+      let agentName = document.getElementById('orderAgentName').value.trim() || marfat || 'DIRECT';
+      if (activeStaffTag && activeStaffTag !== 'STAFF_COUNTER') {
+        marfat = activeStaffTag;
+        agentName = activeStaffTag;
+      }
       const agentPhone = (document.getElementById('orderAgentPhone')?.value || '').trim();
       const autoWhatsApp = document.getElementById('orderAutoWhatsAppToggle') ? document.getElementById('orderAutoWhatsAppToggle').checked : true;
       const commissionPerHissa = parseFloat(document.getElementById('orderCommissionPerHissa').value) || 0;
@@ -7507,6 +7544,7 @@ function openNewOrderModal() {
       const aqeeqahChildName = (document.getElementById('orderAqeeqahChildName')?.value || '').trim();
 
       const payload = {
+        createdByStaff: activeStaffTag || undefined,
         id: editId || (`AFQ-${yr}-` + String((yr === '2026' ? orders2026 : orders2027).length + 1).padStart(3, '0')),
         receiptNo: editId ? (getActiveYearOrders().find(o => o.id === editId)?.receiptNo || editId) : String((yr === '2026' ? orders2026 : orders2027).length + 1),
         year: parseInt(yr),
@@ -7557,6 +7595,21 @@ function openNewOrderModal() {
           if (idx !== -1) targetList[idx] = saved;
         } else {
           targetList.unshift(saved);
+        }
+
+        // Persist locally so static hosting (GitHub Pages) keeps new/edited orders across refreshes & syncs
+        try {
+          const localKey = 'alfajr_local_orders_' + yr;
+          let localArr = [];
+          const rawLocal = localStorage.getItem(localKey);
+          if (rawLocal) localArr = JSON.parse(rawLocal) || [];
+          const existIdx = localArr.findIndex(o => o.id === saved.id);
+          if (existIdx !== -1) localArr[existIdx] = saved;
+          else localArr.unshift(saved);
+          localStorage.setItem(localKey, JSON.stringify(localArr));
+          localStorage.setItem('alfajr_cached_orders' + yr, JSON.stringify(targetList));
+        } catch(lsErr) {
+          console.warn('Local cache save warning:', lsErr);
         }
 
         // Auto-create agent in CRM if it's a new agent name
