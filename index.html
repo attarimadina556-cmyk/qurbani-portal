@@ -176,13 +176,13 @@
         <div class="text-xs text-forestGreen font-extrabold uppercase tracking-wider mt-0.5">
           Ahle Sunnat Wal Jamaat, Nagpur
         </div>
-        <p class="text-[11px] text-textSub mt-1">Markazi Ijtemai Qurbani Nizam • Executive Admin Access</p>
+        <p id="authSubtitleText" class="text-[11px] text-textSub mt-1">Markazi Ijtemai Qurbani Nizam • Executive Admin Access</p>
       </div>
 
       <!-- Login Form (Inputs are intentionally BLANK by default) -->
       
       <!-- Role Selector Toggle -->
-      <div class="flex p-1 bg-slate-100 rounded-2xl mb-4 border border-slate-200 relative z-10">
+      <div id="roleSelectorBar" class="flex p-1 bg-slate-100 rounded-2xl mb-4 border border-slate-200 relative z-10">
         <button type="button" id="roleBtnAdmin" onclick="selectLoginRole('admin')" class="flex-1 py-2 px-3 rounded-xl font-black text-xs transition flex items-center justify-center gap-1.5 bg-forestGreen text-white shadow-sm cursor-pointer">
           <i class="fa-solid fa-crown text-[11px]"></i>
           <span>👑 Master Admin</span>
@@ -366,7 +366,7 @@
           <button onclick="openStaffPasswordsModal()" id="nav-staff-passwords" class="admin-only-feature sidebar-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition cursor-pointer text-textSub hover:bg-appCanvas hover:text-black">
             <div class="flex items-center gap-3">
               <i class="fa-solid fa-key w-4 text-amber-600"></i>
-              <span>Staff IDs & Passwords</span>
+              <span>Create Agent ID (5-Digit)</span>
             </div>
           </button>
         </div>
@@ -3057,6 +3057,12 @@
   <!-- 4. CORE ENGINE & CLIENT JAVASCRIPT -->
   <!-- ========================================================================= -->
   <script>
+    // Shared Cloud API Base (connects GitHub Pages directly to live Render backend!)
+    const API_BASE = (window.location.hostname.includes('github.io') || window.location.protocol === 'file:')
+      ? 'https://alfajr-qurbani-portal.onrender.com'
+      : '';
+    const IS_AGENT_ONLY_MODE = new URLSearchParams(window.location.search).get('mode') === 'agent';
+
     // State Store
     let orders2026 = [];
     try {
@@ -3154,6 +3160,16 @@
         document.getElementById('authRememberMe').checked = (savedUser && savedPass) ? true : false;
       }
 
+      if (IS_AGENT_ONLY_MODE) {
+        const bar = document.getElementById('roleSelectorBar');
+        if (bar) bar.style.display = 'none';
+        const sub = document.getElementById('authSubtitleText');
+        if (sub) sub.innerText = 'Markazi Ijtemai Qurbani Nizam • Agent / Staff Login';
+        if (typeof selectLoginRole === 'function') selectLoginRole('staff');
+        const forgotBtn = document.querySelector('[onclick*="forgotPasswordModal"]');
+        if (forgotBtn) forgotBtn.style.display = 'none';
+      }
+
       // STRICT LOCK: Only unlock if logged in on this specific device/session
       const isLoggedIn = localStorage.getItem('alfajr_logged_in');
       const overlay = document.getElementById('adminAuthOverlay');
@@ -3203,7 +3219,8 @@
       const matchedAcc = staffAccounts.find(acc => {
         const uLower = acc.username.toLowerCase();
         const uNoSpace = uLower.replace(/\s+/g, '');
-        return normUserSpaces === uLower || normUserNoSpace === uNoSpace;
+        const id5 = String(acc.fiveDigitId || '').toLowerCase();
+        return user === id5 || normUserSpaces === id5 || normUserSpaces === uLower || normUserNoSpace === uNoSpace;
       });
 
       if (matchedAcc) {
@@ -3215,12 +3232,12 @@
           authenticatedRole = 'staff';
           matchedStaffAgent = matchedAcc.agentKey;
         }
-      } else if (validAdminUsers.includes(normUserNoSpace) && isAdminPassValid) {
+      } else if (!IS_AGENT_ONLY_MODE && validAdminUsers.includes(normUserNoSpace) && isAdminPassValid) {
         authenticatedRole = 'admin';
       } else if ((normUserNoSpace === 'staff' || normUserNoSpace === 'counter' || normUserNoSpace === 'operator' || normUserNoSpace === 'rasheed') && (pass === 'staff786' || pass === '1234' || pass.toLowerCase() === 'madina786' || isAdminPassValid)) {
         authenticatedRole = 'staff';
         matchedStaffAgent = 'STAFF_COUNTER';
-      } else if (isAdminPassValid && selectedLoginRole !== 'staff') {
+      } else if (!IS_AGENT_ONLY_MODE && isAdminPassValid && selectedLoginRole !== 'staff') {
         authenticatedRole = 'admin';
       }
 
@@ -3384,19 +3401,23 @@
 
       try {
         const ts = Date.now();
-        const isStaticHost = window.location.hostname.includes('github.io') || window.location.protocol === 'file:';
+        const fetchWithTimeout = (url, ms = 7000) => {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), ms);
+          return fetch(url, { signal: ctrl.signal })
+            .then(r => { clearTimeout(timer); return r.ok ? r.json() : null; })
+            .catch(() => { clearTimeout(timer); return null; });
+        };
 
-        let [r26, r27, rExp, rAg, rSet, rStock26, rStock27] = isStaticHost
-          ? [null, null, null, null, null, null, null]
-          : await Promise.all([
-              fetch(`/api/orders?year=2026&_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
-              fetch(`/api/orders?year=2027&_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
-              fetch(`/api/expenses?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
-              fetch(`/api/agents?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
-              fetch(`/api/settings?_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
-              fetch(`/api/stock?year=2026&_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
-              fetch(`/api/stock?year=2027&_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null)
-            ]);
+        let [r26, r27, rExp, rAg, rSet, rStock26, rStock27] = await Promise.all([
+          fetchWithTimeout(`${API_BASE}/api/orders?year=2026&_t=${ts}`),
+          fetchWithTimeout(`${API_BASE}/api/orders?year=2027&_t=${ts}`),
+          fetchWithTimeout(`${API_BASE}/api/expenses?_t=${ts}`),
+          fetchWithTimeout(`${API_BASE}/api/agents?_t=${ts}`),
+          fetchWithTimeout(`${API_BASE}/api/settings?_t=${ts}`),
+          fetchWithTimeout(`${API_BASE}/api/stock?year=2026&_t=${ts}`),
+          fetchWithTimeout(`${API_BASE}/api/stock?year=2027&_t=${ts}`)
+        ]);
 
         // Automatic static fallback (GitHub Pages / Static Hosting)
         if (!r26 || !r27 || !rExp || !rAg || !rSet || !rStock26 || !rStock27) {
@@ -3521,7 +3542,7 @@
       // 1. Poll sync status every 4 seconds
       setInterval(async () => {
         try {
-          const res = await fetch(`/api/sync-version?_t=${Date.now()}`);
+          const res = await fetch(`${API_BASE}/api/sync-version?_t=${Date.now()}`);
           if (!res.ok) return;
           const data = await res.json();
           if (!lastSyncVersionData) {
@@ -3601,6 +3622,18 @@
       return map;
     }
 
+    function getStoredAgentFiveDigitIds() {
+      let map = {};
+      try {
+        const ls = localStorage.getItem('alfajr_agent_5digit_ids');
+        if (ls) map = JSON.parse(ls) || {};
+      } catch(e) {}
+      if (appSettings && appSettings.agentFiveDigitIds && typeof appSettings.agentFiveDigitIds === 'object') {
+        map = { ...map, ...appSettings.agentFiveDigitIds };
+      }
+      return map;
+    }
+
     function getCustomStaffUsers() {
       let arr = [];
       try {
@@ -3611,6 +3644,14 @@
         arr = [...new Set([...arr, ...appSettings.customStaffUsers])];
       }
       return arr;
+    }
+
+    function generateUniqueFiveDigitId(usedSet) {
+      for (let attempt = 0; attempt < 200; attempt++) {
+        const candidate = String(Math.floor(10000 + Math.random() * 90000));
+        if (!usedSet.has(candidate)) return candidate;
+      }
+      return String(Date.now()).slice(-5);
     }
 
     function getStaffAccountsList() {
@@ -3626,9 +3667,10 @@
       getCustomStaffUsers().forEach(u => addNorm(u));
 
       const pwMap = getStoredStaffPasswords();
+      const idMap = getStoredAgentFiveDigitIds();
       const allOrds = [...(orders2026 || []), ...(orders2027 || [])];
 
-      return [...normSet].sort().map(agentKey => {
+      return [...normSet].sort().map((agentKey, index) => {
         const count = allOrds.filter(o => {
           const ag = String(o.agentName || '').toUpperCase().replace(/\s+/g, ' ').trim();
           const mf = String(o.marfat || '').toUpperCase().replace(/\s+/g, ' ').trim();
@@ -3637,8 +3679,10 @@
         }).length;
 
         const customPw = pwMap[agentKey];
+        const assigned5Digit = idMap[agentKey] || String(10001 + index);
         return {
           agentKey,
+          fiveDigitId: String(assigned5Digit),
           username: formatStaffUsername(agentKey),
           password: customPw ? String(customPw) : 'madina786',
           hasCustomPassword: Boolean(customPw),
@@ -3742,8 +3786,8 @@
       try {
         const ts = Date.now();
         const [s26, s27] = await Promise.all([
-          fetch(`/api/stock?year=2026&_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
-          fetch(`/api/stock?year=2027&_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null)
+          fetch(`${API_BASE}/api/stock?year=2026&_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
+          fetch(`${API_BASE}/api/stock?year=2027&_t=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null)
         ]);
         if (s26 && typeof s26 === 'object' && s26.totalAnimals !== undefined) {
           portalStockData['2026'] = s26;
@@ -3905,7 +3949,7 @@
       stock.totalAnimals = newTotal;
 
       try {
-        const res = await fetch('/api/stock', {
+        const res = await fetch(API_BASE + '/api/stock', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -4065,7 +4109,7 @@
       stock.totalAnimals = Math.max(stock.totalAnimals || 0, computedTotal);
 
       try {
-        const res = await fetch('/api/stock', {
+        const res = await fetch(API_BASE + '/api/stock', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -4107,7 +4151,7 @@
       stock.totalAnimals = computedTotal;
 
       try {
-        const res = await fetch('/api/stock', {
+        const res = await fetch(API_BASE + '/api/stock', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -4611,7 +4655,7 @@
       }
 
       try {
-        await fetch('/api/orders?year=' + selectedYear, {
+        await fetch(API_BASE + '/api/orders?year=' + selectedYear, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(ord)
@@ -6417,7 +6461,7 @@ function printReceiptDirectly() {
 
     async function saveSettingsToBackend() {
       try {
-        await fetch('/api/settings', {
+        await fetch(API_BASE + '/api/settings', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(appSettings)
@@ -7017,7 +7061,7 @@ ${appSettings.committeeAddress || 'Markaz: Badi Masjid Road, Mominpura, Nagpur �
       };
 
       try {
-        const res = await fetch('/api/expenses', {
+        const res = await fetch(API_BASE + '/api/expenses', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -7036,7 +7080,7 @@ ${appSettings.committeeAddress || 'Markaz: Badi Masjid Road, Mominpura, Nagpur �
       if (!confirm('Kya aap waqai is kharch ko delete karna chahte hain?')) return;
       expensesList = expensesList.filter(x => x.id !== expId);
       try {
-        await fetch('/api/expenses', {
+        await fetch(API_BASE + '/api/expenses', {
           method: 'DELETE',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id: expId })
@@ -7577,7 +7621,7 @@ function openNewOrderModal() {
         const method = editId ? 'PUT' : 'POST';
         let saved = payload;
         try {
-          const res = await fetch('/api/orders?year=' + yr, {
+          const res = await fetch(API_BASE + '/api/orders?year=' + yr, {
             method: method,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -7631,7 +7675,7 @@ function openNewOrderModal() {
               receiptNumbers: [saved.receiptNo || saved.id]
             };
             try {
-              await fetch('/api/agents', {
+              await fetch(API_BASE + '/api/agents', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(newAg)
@@ -7674,7 +7718,7 @@ function openNewOrderModal() {
       }
       if (!confirm(`Kya aap waqai Order #${orderId} delete karna chahte hain?`)) return;
       try {
-        await fetch('/api/orders?year=' + selectedYear, {
+        await fetch(API_BASE + '/api/orders?year=' + selectedYear, {
           method: 'DELETE',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id: orderId })
@@ -7827,7 +7871,7 @@ function openNewOrderModal() {
       }
 
       try {
-        const res = await fetch('/api/agents', {
+        const res = await fetch(API_BASE + '/api/agents', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ...ag, oldName })
@@ -7875,12 +7919,12 @@ function openNewOrderModal() {
       if (!container) return;
 
       try {
-        const res = await fetch('/api/agents');
+        const res = await fetch(API_BASE + '/api/agents');
         if (res.ok) agentsList = await res.json();
 
         // Load latest trash list to exclude any trashed agents
         try {
-          const trashRes = await fetch('/api/agents/trash');
+          const trashRes = await fetch(API_BASE + '/api/agents/trash');
           if (trashRes.ok) agentTrashList = await trashRes.json();
         } catch (e) {}
 
@@ -8095,7 +8139,7 @@ function openNewOrderModal() {
 
     async function updateAgentTrashBadge() {
       try {
-        const res = await fetch('/api/agents/trash');
+        const res = await fetch(API_BASE + '/api/agents/trash');
         if (res.ok) {
           agentTrashList = await res.json();
           const badge = document.getElementById('agentTrashBadgeCount');
@@ -8188,7 +8232,7 @@ function openNewOrderModal() {
       showToast(`Agent "${name}" ko Trash mein bheja ja raha hai...`);
 
       try {
-        const res = await fetch('/api/agents', {
+        const res = await fetch(API_BASE + '/api/agents', {
           method: 'DELETE',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id, name })
@@ -8212,7 +8256,7 @@ function openNewOrderModal() {
       showToast(`Agent "${name}" recover ho raha hai...`);
 
       try {
-        const res = await fetch('/api/agents/trash/restore', {
+        const res = await fetch(API_BASE + '/api/agents/trash/restore', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id, name })
@@ -8239,7 +8283,7 @@ function openNewOrderModal() {
       }
 
       try {
-        const res = await fetch('/api/agents/trash', {
+        const res = await fetch(API_BASE + '/api/agents/trash', {
           method: 'DELETE',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id, name })
@@ -8263,7 +8307,7 @@ function openNewOrderModal() {
     // -------------------------------------------------------------------------
     async function renderTakabulReport() {
       try {
-        const res = await fetch('/api/comparison');
+        const res = await fetch(API_BASE + '/api/comparison');
         if (!res.ok) return;
         const d = await res.json();
 
@@ -8325,12 +8369,12 @@ function openNewOrderModal() {
     // BACKUPS & EXPORT
     // -------------------------------------------------------------------------
     function downloadJsonBackup() {
-      window.location.href = '/api/backup/download';
+      window.location.href = API_BASE + '/api/backup/download';
       showToast('Database JSON backup download ho raha hai...');
     }
 
     function exportCsvData(year = '2026') {
-      window.location.href = '/api/backup/export-csv?year=' + year;
+      window.location.href = API_BASE + '/api/backup/export-csv?year=' + year;
       showToast('Spreadsheet CSV download ho raha hai...');
     }
 
@@ -8376,7 +8420,7 @@ function openNewOrderModal() {
           btnAdmin.className = 'flex-1 py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900 cursor-pointer';
         }
         if (hintStaff) hintStaff.classList.remove('hidden');
-        if (userInp) userInp.placeholder = 'Agent / Staff Name (e.g. Akram attari)';
+        if (userInp) userInp.placeholder = '5-Ank ID ya Agent Name (e.g. 10001)';
         if (passInp) passInp.placeholder = 'Password (default: madina786)';
       } else {
         if (btnAdmin) {
@@ -8757,8 +8801,17 @@ function openNewOrderModal() {
     }
 
 
+    function fillRandom5DigitId() {
+      const existing = new Set(getStaffAccountsList().map(a => a.fiveDigitId));
+      const inp = document.getElementById('newStaff5DigitInput');
+      if (inp) inp.value = generateUniqueFiveDigitId(existing);
+    }
+
     function openStaffPasswordsModal() {
       if (currentUserRole === 'staff') return;
+      fillRandom5DigitId();
+      const card = document.getElementById('newlyCreatedAgentCard');
+      if (card) card.classList.add('hidden');
       renderStaffPasswordsTable();
       openModalWithHistory('staffPasswordsModal');
     }
@@ -8767,10 +8820,10 @@ function openNewOrderModal() {
       const tbody = document.getElementById('staffPasswordsTableBody');
       if (!tbody) return;
       const q = (document.getElementById('staffPasswordSearch')?.value || '').toLowerCase().trim();
-      const list = getStaffAccountsList().filter(a => !q || a.username.toLowerCase().includes(q));
+      const list = getStaffAccountsList().filter(a => !q || a.username.toLowerCase().includes(q) || a.fiveDigitId.includes(q));
 
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-slate-400 font-bold">Koi agent nahi mila.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400 font-bold">Koi agent nahi mila.</td></tr>';
         return;
       }
 
@@ -8778,20 +8831,26 @@ function openNewOrderModal() {
         <tr class="hover:bg-slate-50">
           <td class="py-2.5 px-3">
             <div class="font-black text-textMain">${escapeHtml(acc.username)}</div>
-            <div class="text-[10px] text-slate-400">Sirf ${escapeHtml(acc.username)} ka data dikhega</div>
+            <div class="text-[10px] text-slate-400">Sirf apna data dikhega</div>
+          </td>
+          <td class="py-2.5 px-3">
+            <input type="text" id="staffId5Input_${idx}" value="${escapeHtml(acc.fiveDigitId)}" maxlength="5" class="w-20 bg-emerald-50 border border-emerald-300 rounded-lg px-2 py-1.5 font-mono text-xs font-black text-forestGreen text-center focus:outline-none focus:border-forestGreen">
           </td>
           <td class="py-2.5 px-3 text-center">
             <span class="bg-emerald-100 text-forestGreen font-black px-2 py-0.5 rounded-full text-[11px]">${acc.ordersCount}</span>
           </td>
           <td class="py-2.5 px-3">
-            <input type="text" id="staffPwInput_${idx}" value="${escapeHtml(acc.password)}" class="w-32 sm:w-36 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono text-xs font-bold focus:outline-none focus:border-forestGreen">
+            <input type="text" id="staffPwInput_${idx}" value="${escapeHtml(acc.password)}" class="w-28 sm:w-32 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono text-xs font-bold focus:outline-none focus:border-forestGreen">
           </td>
           <td class="py-2.5 px-3 text-right">
             <div class="flex items-center justify-end gap-1.5">
-              <button type="button" onclick="saveStaffPasswordChange('${escapeJs(acc.agentKey)}', 'staffPwInput_${idx}')" class="bg-forestGreen hover:bg-forestGreenHover text-white font-bold px-2.5 py-1.5 rounded-lg text-[11px] cursor-pointer">
+              <button type="button" onclick="saveStaffPasswordChange('${escapeJs(acc.agentKey)}', 'staffPwInput_${idx}', 'staffId5Input_${idx}')" class="bg-forestGreen hover:bg-forestGreenHover text-white font-bold px-2.5 py-1.5 rounded-lg text-[11px] cursor-pointer">
                 Save
               </button>
-              <button type="button" onclick="copyStaffCredentials('${escapeJs(acc.username)}', 'staffPwInput_${idx}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2.5 py-1.5 rounded-lg text-[11px] cursor-pointer" title="ID & Password Copy Karein">
+              <button type="button" onclick="sendAgentCredentialsWhatsApp('${escapeJs(acc.username)}', 'staffId5Input_${idx}', 'staffPwInput_${idx}')" class="bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold px-2.5 py-1.5 rounded-lg text-[11px] cursor-pointer" title="WhatsApp Par Agent Link + ID + Password Bhejein">
+                <i class="fa-brands fa-whatsapp"></i>
+              </button>
+              <button type="button" onclick="copyStaffCredentials('${escapeJs(acc.username)}', 'staffPwInput_${idx}', 'staffId5Input_${idx}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2.5 py-1.5 rounded-lg text-[11px] cursor-pointer" title="ID & Password Copy Karein">
                 <i class="fa-regular fa-copy"></i>
               </button>
             </div>
@@ -8800,10 +8859,12 @@ function openNewOrderModal() {
       `).join('');
     }
 
-    async function saveStaffPasswordChange(agentKey, inputId) {
-      const inp = document.getElementById(inputId);
-      if (!inp) return;
-      const newPw = inp.value.trim();
+    async function saveStaffPasswordChange(agentKey, pwInputId, id5InputId) {
+      const pwInp = document.getElementById(pwInputId);
+      const id5Inp = document.getElementById(id5InputId);
+      if (!pwInp) return;
+      const newPw = pwInp.value.trim();
+      const newId5 = id5Inp ? id5Inp.value.trim() : '';
       if (!newPw) {
         alert('Password khali nahi ho sakta.');
         return;
@@ -8812,19 +8873,29 @@ function openNewOrderModal() {
       pwMap[agentKey] = newPw;
       appSettings.staffPasswords = pwMap;
       try { localStorage.setItem('alfajr_staff_passwords', JSON.stringify(pwMap)); } catch(e) {}
+
+      if (newId5) {
+        const idMap = getStoredAgentFiveDigitIds();
+        idMap[agentKey] = newId5;
+        appSettings.agentFiveDigitIds = idMap;
+        try { localStorage.setItem('alfajr_agent_5digit_ids', JSON.stringify(idMap)); } catch(e) {}
+      }
+
       if (typeof saveSettingsToBackend === 'function') {
         try { await saveSettingsToBackend(); } catch(e) {}
       }
-      showToast('✅ ' + formatStaffUsername(agentKey) + ' ka naya password save ho gaya!');
+      showToast('✅ ' + formatStaffUsername(agentKey) + ' ki ID (' + (newId5 || '---') + ') aur Password cloud par update ho gaya!');
     }
 
     async function handleAddCustomStaffUser(e) {
       e.preventDefault();
       const nameInp = document.getElementById('newStaffNameInput');
+      const id5Inp = document.getElementById('newStaff5DigitInput');
       const passInp = document.getElementById('newStaffPassInput');
       const rawName = (nameInp?.value || '').trim();
+      const id5 = (id5Inp?.value || '').trim();
       const pw = (passInp?.value || 'madina786').trim();
-      if (!rawName) return;
+      if (!rawName || !id5) return;
 
       const agentKey = rawName.toUpperCase().replace(/\s+/g, ' ').trim();
       const customUsers = getCustomStaffUsers();
@@ -8839,23 +8910,81 @@ function openNewOrderModal() {
       appSettings.staffPasswords = pwMap;
       try { localStorage.setItem('alfajr_staff_passwords', JSON.stringify(pwMap)); } catch(e) {}
 
+      const idMap = getStoredAgentFiveDigitIds();
+      idMap[agentKey] = id5;
+      appSettings.agentFiveDigitIds = idMap;
+      try { localStorage.setItem('alfajr_agent_5digit_ids', JSON.stringify(idMap)); } catch(e) {}
+
+      // Also ensure agent exists in agentsList & backend CRM
+      const existsInCrm = agentsList.some(a => String(a.name || '').toUpperCase().trim() === agentKey);
+      if (!existsInCrm) {
+        const newAg = { id: 'ag_' + Date.now(), name: agentKey, phone: '', defaultRate: 1700, commissionPerHissa: 0 };
+        agentsList.push(newAg);
+        try {
+          await fetch(API_BASE + '/api/agents', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newAg)
+          });
+        } catch(e) {}
+      }
+
       if (typeof saveSettingsToBackend === 'function') {
         try { await saveSettingsToBackend(); } catch(e) {}
       }
+
+      const dispName = formatStaffUsername(agentKey);
+      const card = document.getElementById('newlyCreatedAgentCard');
+      const txtEl = document.getElementById('newlyCreatedAgentText');
+      if (card && txtEl) {
+        txtEl.innerText = '✅ Nayi ID Tayyar: ' + dispName + ' | 5-Ank ID: ' + id5 + ' | Password: ' + pw;
+        card.classList.remove('hidden');
+        document.getElementById('btnShareNewAgentWa').onclick = () => sendAgentCredentialsDirect(dispName, id5, pw);
+        document.getElementById('btnCopyNewAgent').onclick = () => copyAgentCredentialsDirect(dispName, id5, pw);
+      }
+
       if (nameInp) nameInp.value = '';
+      fillRandom5DigitId();
       if (passInp) passInp.value = 'madina786';
       renderStaffPasswordsTable();
-      showToast('✅ Nayi Staff ID "' + formatStaffUsername(agentKey) + '" (Password: ' + pw + ') ban gayi!');
+      showToast('✅ Agent ID "' + dispName + '" (' + id5 + ') cloud par save ho gayi!');
     }
 
-    function copyStaffCredentials(username, inputId) {
-      const pw = document.getElementById(inputId)?.value || 'madina786';
-      const txt = 'Al-Fajr Qurbani Portal Login\nLink: https://attarimadina556-cmyk.github.io/qurbani-portal/\nStaff ID: ' + username + '\nPassword: ' + pw;
+    function buildAgentInviteText(username, id5, pw) {
+      const agentPortalUrl = 'https://attarimadina556-cmyk.github.io/qurbani-portal/?mode=agent';
+      return '🌙 *Al-Fajr Committee Ijtemai Qurbani Portal*\n\n'
+        + 'Assalamu Alaikum Janab *' + username + '* Sahab,\n'
+        + 'Aapki Agent / Staff Login ID ban gayi hai:\n\n'
+        + '🔗 *Portal Link:* ' + agentPortalUrl + '\n'
+        + '🆔 *5-Ank Login ID:* ' + id5 + '\n'
+        + '🔑 *Password:* ' + pw + '\n\n'
+        + '_(Is link par sirf aapka Agent Login khulega aur aap apni raseedein bana kar bhej sakte hain.)_';
+    }
+
+    function sendAgentCredentialsDirect(username, id5, pw) {
+      const msg = buildAgentInviteText(username, id5, pw);
+      openWhatsAppDirect('', msg);
+    }
+
+    function copyAgentCredentialsDirect(username, id5, pw) {
+      const msg = buildAgentInviteText(username, id5, pw);
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt).then(() => showToast('📋 ' + username + ' ki ID aur Password copy ho gayi!'));
+        navigator.clipboard.writeText(msg).then(() => showToast('📋 ' + username + ' ka Agent Link + 5-Ank ID + Password copy ho gaya!'));
       }
     }
 
+    function sendAgentCredentialsWhatsApp(username, id5InputId, pwInputId) {
+      const id5 = document.getElementById(id5InputId)?.value || '';
+      const pw = document.getElementById(pwInputId)?.value || 'madina786';
+      sendAgentCredentialsDirect(username, id5, pw);
+    }
+
+    function copyStaffCredentials(username, pwInputId, id5InputId) {
+      const id5 = document.getElementById(id5InputId)?.value || '';
+      const pw = document.getElementById(pwInputId)?.value || 'madina786';
+      copyAgentCredentialsDirect(username, id5, pw);
+    }
+  
   </script>
 
   <!-- ========================================================================= -->
@@ -8949,41 +9078,63 @@ function openNewOrderModal() {
   <!-- ADMIN STAFF IDs & PASSWORDS MANAGER MODAL                                 -->
   <!-- ========================================================================= -->
   <div id="staffPasswordsModal" class="app-modal hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[75] flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-    <div class="bg-white rounded-[28px] max-w-3xl w-full p-5 sm:p-6 shadow-2xl border-2 border-cardBorder relative text-textMain max-h-[90vh] flex flex-col">
+    <div class="bg-white rounded-[28px] max-w-4xl w-full p-5 sm:p-6 shadow-2xl border-2 border-cardBorder relative text-textMain max-h-[92vh] flex flex-col">
       <button onclick="closeModal('staffPasswordsModal')" class="absolute right-4 top-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm cursor-pointer">
         <i class="fa-solid fa-xmark"></i>
       </button>
 
       <div class="flex items-center gap-3 mb-4 shrink-0">
         <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl shadow-sm">
-          <i class="fa-solid fa-key"></i>
+          <i class="fa-solid fa-id-card-clip"></i>
         </div>
         <div>
-          <h3 class="text-lg font-black text-textMain">Staff / Agent Login IDs & Passwords</h3>
-          <p class="text-xs text-textSub">Har agent ko sirf uski apni bookings dikhengi • Default Password: <b class="text-forestGreen">madina786</b></p>
+          <h3 class="text-lg font-black text-textMain">Create Agent ID & Password Manager (5-Ank Login ID)</h3>
+          <p class="text-xs text-textSub">Agent link par sirf Agent Login dikhega (Admin option nahi dikhega) • Unki banayi raseedein turant Admin ko dikhengi</p>
         </div>
       </div>
 
-      <!-- Add New Staff ID -->
-      <form onsubmit="handleAddCustomStaffUser(event)" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 mb-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 shrink-0">
-        <div>
-          <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">Naya Staff / Agent Name</label>
+      <!-- Create New Agent ID Form -->
+      <form onsubmit="handleAddCustomStaffUser(event)" class="bg-emerald-50/70 border-2 border-emerald-200 rounded-2xl p-4 mb-4 grid grid-cols-1 sm:grid-cols-12 gap-3 shrink-0">
+        <div class="sm:col-span-4">
+          <label class="block text-[10px] font-black text-slate-600 uppercase mb-1">1. Agent Ka Naam (Full Name)</label>
           <input type="text" id="newStaffNameInput" required placeholder="e.g. Zaid" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:border-forestGreen">
         </div>
-        <div>
-          <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">Password</label>
+        <div class="sm:col-span-3">
+          <label class="block text-[10px] font-black text-slate-600 uppercase mb-1">2. 5-Ank Login ID (5 Digits)</label>
+          <div class="flex gap-1">
+            <input type="text" id="newStaff5DigitInput" required maxlength="5" pattern="[A-Za-z0-9]{5}" placeholder="10542" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-black text-forestGreen focus:outline-none focus:border-forestGreen text-center">
+            <button type="button" onclick="fillRandom5DigitId()" class="bg-white border border-slate-300 hover:bg-slate-100 px-2.5 rounded-xl text-xs cursor-pointer" title="Naya 5-Ank ID Banayein">🎲</button>
+          </div>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-[10px] font-black text-slate-600 uppercase mb-1">3. Password</label>
           <input type="text" id="newStaffPassInput" value="madina786" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold focus:outline-none focus:border-forestGreen">
         </div>
-        <div class="flex items-end">
-          <button type="submit" class="w-full bg-forestGreen hover:bg-forestGreenHover text-white font-black text-xs py-2.5 px-4 rounded-xl cursor-pointer transition">
-            + Nayi Staff ID Banayein
+        <div class="sm:col-span-3 flex items-end">
+          <button type="submit" class="w-full bg-forestGreen hover:bg-forestGreenHover text-white font-black text-xs py-2.5 px-3 rounded-xl cursor-pointer transition shadow-sm">
+            + Agent ID Banayein
           </button>
         </div>
       </form>
 
+      <!-- Newly Created Credentials Quick Share Banner -->
+      <div id="newlyCreatedAgentCard" class="hidden mb-3 p-3 bg-emerald-100 border border-emerald-300 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+        <div>
+          <span class="font-black text-forestGreen" id="newlyCreatedAgentText"></span>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" id="btnShareNewAgentWa" class="bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold px-3 py-1.5 rounded-xl text-[11px] cursor-pointer flex items-center gap-1">
+            <i class="fa-brands fa-whatsapp"></i> WhatsApp Bhejein
+          </button>
+          <button type="button" id="btnCopyNewAgent" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold px-3 py-1.5 rounded-xl text-[11px] cursor-pointer">
+            📋 Copy
+          </button>
+        </div>
+      </div>
+
       <!-- Search -->
       <div class="mb-3 shrink-0">
-        <input type="text" id="staffPasswordSearch" oninput="renderStaffPasswordsTable()" placeholder="Agent ka naam search karein..." class="w-full bg-appCanvas border border-cardBorder rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-forestGreen">
+        <input type="text" id="staffPasswordSearch" oninput="renderStaffPasswordsTable()" placeholder="Agent ka naam ya 5-ank ID search karein..." class="w-full bg-appCanvas border border-cardBorder rounded-xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-forestGreen">
       </div>
 
       <!-- Staff List Table -->
@@ -8991,9 +9142,10 @@ function openNewOrderModal() {
         <table class="w-full text-left text-xs border-collapse">
           <thead class="bg-slate-100 text-slate-600 font-black text-[11px] sticky top-0">
             <tr>
-              <th class="py-2.5 px-3">Login ID (Username)</th>
-              <th class="py-2.5 px-3 text-center">Bookings</th>
-              <th class="py-2.5 px-3">Password Change Karein</th>
+              <th class="py-2.5 px-3">Agent Name</th>
+              <th class="py-2.5 px-3">5-Ank Login ID</th>
+              <th class="py-2.5 px-3 text-center">Raseedein</th>
+              <th class="py-2.5 px-3">Password (Update Karein)</th>
               <th class="py-2.5 px-3 text-right">Action</th>
             </tr>
           </thead>
